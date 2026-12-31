@@ -11,7 +11,6 @@ internal sealed class ImageDownloader : IDisposable
         {
             AllowAutoRedirect = false,
             UseCookies = false,
-            // The client lives as long as the process; recycling connections makes it follow DNS changes.
             PooledConnectionLifetime = TimeSpan.FromMinutes(15)
         })
         {

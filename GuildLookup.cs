@@ -150,7 +150,6 @@ public sealed class GuildLookup
             return null;
         }
 
-        // Not GetGuildUserById, which logs a warning: a cache miss is normal here.
         if (!forceRefresh && _client.GetGuild(resolvedGuildId)?.GetUser(userId) is { } cachedUser)
         {
             return cachedUser;
@@ -273,7 +272,6 @@ public sealed class GuildLookup
         [NotNullWhen(true)] out TTarget? target)
         where TTarget : class
     {
-        // GetGuild already logs a missing guild, so only a missing target is logged here.
         if (!GetGuild(guildId, out var guild))
         {
             target = null;

@@ -4,11 +4,6 @@ using Microsoft.Extensions.Logging;
 
 namespace HelperLib.Discord.Watchdog;
 
-/// <summary>
-/// Backstop logic used by <see cref="ReconnectWatchdog"/>: restart the client if it's Disconnected,
-/// wait out transient Connecting/Disconnecting states, and fail fast if the client
-/// never reaches Connected within the timeout.
-/// </summary>
 internal sealed class ReconnectStateChecker(
     Func<ConnectionState> getConnectionState,
     Func<Task> startAsync,
@@ -19,15 +14,6 @@ internal sealed class ReconnectStateChecker(
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
 
-    /// <summary>
-    /// Checks the client once and restarts it when needed. Returns quietly, without restarting the client or
-    /// terminating, once <paramref name="cancellationToken"/> is cancelled (the watchdog is disposed or the
-    /// client reconnected).
-    /// </summary>
-    /// <returns>
-    /// <see langword="true"/> when the client is connected; <see langword="false"/> when the check was cancelled
-    /// or gave up and terminated.
-    /// </returns>
     internal async Task<bool> CheckStateAsync(CancellationToken cancellationToken)
     {
         try
@@ -50,8 +36,6 @@ internal sealed class ReconnectStateChecker(
 
         if (!IsSafeToRestart(state))
         {
-            // Polling here means a reconnect truly stuck in Connecting or Disconnecting (rather than just slow)
-            // is still caught instead of being ignored forever.
             logger.ClientAlreadyReconnecting();
             if (!await WaitForStateAsync(IsSettled, cancellationToken).ConfigureAwait(false))
             {
@@ -136,7 +120,6 @@ internal sealed class ReconnectStateChecker(
         return true;
     }
 
-    // The task may fault after the wait has ended, when nothing looks at it any more.
     private static void ObserveException(Task connect) =>
         _ = connect.ContinueWith(
             static task => _ = task.Exception,
@@ -148,6 +131,5 @@ internal sealed class ReconnectStateChecker(
 
     private static bool IsSettled(ConnectionState state) => IsSafeToRestart(state) || state == ConnectionState.Connected;
 
-    // Discord.Net's StartAsync throws for every state other than Disconnected, including Connecting and Disconnecting.
     private static bool IsSafeToRestart(ConnectionState state) => state == ConnectionState.Disconnected;
 }

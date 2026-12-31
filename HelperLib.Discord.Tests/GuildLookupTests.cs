@@ -24,7 +24,6 @@ public class GuildLookupTests : IDisposable
         [nameof(GuildLookup.GetGuildAdmins)] = (lookup, guildId) => lookup.GetGuildAdmins(guildId, out _),
     };
 
-    // The log call of each lookup for a missing target, with the message it must write for guild 123.
     private static readonly Dictionary<string, (Action<ILogger> LogMissingTarget, string Message)> MissingTargetLogs = new()
     {
         ["text channel"] = (logger => logger.NoSuchChannel("text channel", 456, 123), "No such text channel 456 on guild 123"),
@@ -98,7 +97,6 @@ public class GuildLookupTests : IDisposable
     [Fact]
     public async Task GetGuildUserAsync_does_not_warn_about_a_cache_miss_before_the_api_request()
     {
-        // The client is not logged in, so the request fails before it reaches the network.
         var user = await CreateLookup().GetGuildUserAsync(123, 456);
 
         Assert.Null(user);
