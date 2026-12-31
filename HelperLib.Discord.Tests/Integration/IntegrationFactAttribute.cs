@@ -1,10 +1,15 @@
+using System.Runtime.CompilerServices;
+
 namespace HelperLib.Discord.Tests.Integration;
 
 /// <summary>A test that talks to a real Discord guild; it is skipped when no bot token is configured.</summary>
 [AttributeUsage(AttributeTargets.Method)]
 internal sealed class IntegrationFactAttribute : FactAttribute
 {
-    public IntegrationFactAttribute()
+    public IntegrationFactAttribute(
+        [CallerFilePath] string? sourceFilePath = null,
+        [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (IntegrationSettings.ConfigurationError is { } configurationError)
         {

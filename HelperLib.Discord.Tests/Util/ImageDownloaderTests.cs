@@ -21,7 +21,7 @@ public class ImageDownloaderTests
     {
         using var handler = new FakeHttpMessageHandler(() => throw new InvalidOperationException("Network must not be used"));
         using var downloader = new ImageDownloader(handler);
-        await Assert.ThrowsAsync<ArgumentException>(() => downloader.DownloadAsync(url));
+        await Assert.ThrowsAsync<ArgumentException>(() => downloader.DownloadAsync(url, TestContext.Current.CancellationToken));
         Assert.Equal(0, handler.Requests);
     }
 
@@ -32,7 +32,7 @@ public class ImageDownloaderTests
     {
         using var handler = FakeHttpMessageHandler.Returning([1, 2, 3]);
         using var downloader = new ImageDownloader(handler);
-        Assert.Equal(new byte[] { 1, 2, 3 }, await downloader.DownloadAsync($"https://{host}/image.png"));
+        Assert.Equal(new byte[] { 1, 2, 3 }, await downloader.DownloadAsync($"https://{host}/image.png", TestContext.Current.CancellationToken));
         Assert.Equal(1, handler.Requests);
     }
 
@@ -48,7 +48,7 @@ public class ImageDownloaderTests
             return response;
         });
         using var downloader = new ImageDownloader(handler);
-        await Assert.ThrowsAsync<HttpRequestException>(() => downloader.DownloadAsync("https://cdn.discordapp.com/image.png"));
+        await Assert.ThrowsAsync<HttpRequestException>(() => downloader.DownloadAsync("https://cdn.discordapp.com/image.png", TestContext.Current.CancellationToken));
         Assert.Equal(1, handler.Requests);
     }
 
@@ -64,7 +64,7 @@ public class ImageDownloaderTests
                 : new UnknownLengthContent()
         });
         using var downloader = new ImageDownloader(handler);
-        await Assert.ThrowsAsync<HttpRequestException>(() => downloader.DownloadAsync("https://cdn.discordapp.com/image.png"));
+        await Assert.ThrowsAsync<HttpRequestException>(() => downloader.DownloadAsync("https://cdn.discordapp.com/image.png", TestContext.Current.CancellationToken));
     }
 
     [Fact]

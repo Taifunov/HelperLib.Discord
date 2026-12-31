@@ -43,7 +43,7 @@ public class ProcessTerminatorTests
         Assert.Empty(harness.HardExitCodes);
 
         harness.Time.Advance(TimeSpan.FromSeconds(1));
-        await harness.HardExit.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await harness.HardExit.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal([1], harness.HardExitCodes);
     }
 
@@ -72,7 +72,7 @@ public class ProcessTerminatorTests
 
         harness.Terminator.Terminate("reason");
         harness.Time.Advance(GracePeriod);
-        await harness.HardExit.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await harness.HardExit.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.Equal([1], harness.HardExitCodes);
         Assert.Contains(
@@ -102,7 +102,7 @@ public class ProcessTerminatorTests
 
         harness.Terminator.Terminate("second");
         harness.Time.Advance(GracePeriod);
-        await harness.HardExit.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await harness.HardExit.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         harness.VerifyProcessTerminationRequested(Times.Once());
         Assert.Equal([1], harness.ExitCodesSet);
@@ -124,7 +124,7 @@ public class ProcessTerminatorTests
         start.SetResult();
         await Task.WhenAll(terminations);
         harness.Time.Advance(GracePeriod);
-        await harness.HardExit.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await harness.HardExit.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         harness.VerifyProcessTerminationRequested(Times.Once());
         Assert.Equal([1], harness.HardExitCodes);

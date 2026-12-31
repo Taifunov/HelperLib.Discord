@@ -72,7 +72,7 @@ public class GuildLookupTests : IDisposable
     {
         var lookup = CreateLookup();
 
-        var user = await lookup.GetGuildUserAsync(null, 456, forceRefresh: true);
+        var user = await lookup.GetGuildUserAsync(null, 456, forceRefresh: true, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Null(user);
         Assert.Equal("No guild id given and no default guild id set!", Assert.Single(_logger.Entries).Message);
@@ -81,7 +81,8 @@ public class GuildLookupTests : IDisposable
     [Fact]
     public async Task GetGuildUserAsync_throws_when_the_request_fails_and_does_not_warn_about_the_cache_miss()
     {
-        await Assert.ThrowsAsync<InvalidOperationException>(() => CreateLookup().GetGuildUserAsync(872032510962446346, 456));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CreateLookup().GetGuildUserAsync(
+            872032510962446346, 456, cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Empty(_logger.Entries);
     }
@@ -96,7 +97,7 @@ public class GuildLookupTests : IDisposable
     [Fact]
     public async Task GetGuildUsersAsync_returns_no_users_when_guild_is_missing()
     {
-        Assert.Empty(await CreateLookup().GetGuildUsersAsync(872032510962446346));
+        Assert.Empty(await CreateLookup().GetGuildUsersAsync(872032510962446346, TestContext.Current.CancellationToken));
     }
 
     [Fact]
