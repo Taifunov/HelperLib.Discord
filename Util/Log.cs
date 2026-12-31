@@ -77,9 +77,6 @@ internal static partial class Log
     [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to get user {UserId} from Discord API")]
     internal static partial void UserNotFoundInApi(this ILogger logger, ulong userId);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Failed to fetch user {UserId} from API")]
-    internal static partial void UserFetchFailed(this ILogger logger, Exception exception, ulong userId);
-
     [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to get SocketGuildOwner")]
     internal static partial void GuildOwnerNotFound(this ILogger logger);
 }

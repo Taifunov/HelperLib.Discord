@@ -2,7 +2,6 @@ using Discord;
 using Discord.WebSocket;
 using HelperLib.Discord.Util;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 
@@ -94,68 +93,11 @@ public class GuildLookupTests : IDisposable
     }
 
     [Fact]
-    public async Task GetGuildUserAsync_does_not_warn_about_a_cache_miss_before_the_api_request()
+    public async Task GetGuildUserAsync_throws_when_the_request_fails_and_does_not_warn_about_the_cache_miss()
     {
-        var user = await CreateLookup().GetGuildUserAsync(123, 456);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CreateLookup().GetGuildUserAsync(872032510962446346, 456));
 
-        Assert.Null(user);
-        _logger.Entries.AssertSingleEntry(LogLevel.Error, "Failed to fetch user 456 from API");
-    }
-
-    [Fact]
-    public async Task FetchGuildUserAsync_returns_the_fetched_user()
-    {
-        var expected = new Mock<IGuildUser>().Object;
-
-        var user = await GuildLookup.FetchGuildUserAsync(
-            NullLogger.Instance,
-            () => Task.FromResult<IGuildUser?>(expected),
-            456,
-            CancellationToken.None);
-
-        Assert.Same(expected, user);
-    }
-
-    [Fact]
-    public async Task FetchGuildUserAsync_returns_null_and_logs_the_exception_when_fetch_throws()
-    {
-        var logger = new ListLogger();
-        var user = await GuildLookup.FetchGuildUserAsync(
-            logger,
-            () => Task.FromException<IGuildUser?>(new InvalidOperationException("boom")),
-            456,
-            CancellationToken.None);
-
-        Assert.Null(user);
-        var entry = Assert.Single(logger.Entries);
-        Assert.Equal(LogLevel.Error, entry.Level);
-        Assert.Equal("Failed to fetch user 456 from API", entry.Message);
-        Assert.Equal("boom", entry.Exception?.Message);
-    }
-
-    [Fact]
-    public async Task FetchGuildUserAsync_returns_null_when_request_times_out_without_caller_cancellation()
-    {
-        var user = await GuildLookup.FetchGuildUserAsync(
-            NullLogger.Instance,
-            () => Task.FromException<IGuildUser?>(new TaskCanceledException("HTTP timeout")),
-            456,
-            CancellationToken.None);
-
-        Assert.Null(user);
-    }
-
-    [Fact]
-    public async Task FetchGuildUserAsync_propagates_cancellation_requested_by_the_caller()
-    {
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GuildLookup.FetchGuildUserAsync(
-            NullLogger.Instance,
-            () => Task.FromException<IGuildUser?>(new OperationCanceledException(cancellation.Token)),
-            456,
-            cancellation.Token));
+        Assert.Empty(_logger.Entries);
     }
 
     [Fact]

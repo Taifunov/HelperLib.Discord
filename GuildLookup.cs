@@ -136,8 +136,10 @@ public sealed class GuildLookup
     /// <param name="guildId">The guild ID (uses default if null)</param>
     /// <param name="userId">The user ID to fetch</param>
     /// <param name="forceRefresh">If true, bypasses cache and always fetches from API</param>
-    /// <param name="cancellationToken">Cancels the Discord API request; cancellation is thrown, not swallowed</param>
-    /// <returns>The guild user, or null if not found</returns>
+    /// <param name="cancellationToken">Cancels the Discord API request</param>
+    /// <returns>The guild user, or null when no guild id is available or the user is not a member of the guild</returns>
+    /// <remarks>A failed request throws the exception of Discord.Net, so a null result never means that Discord was unavailable.</remarks>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled, or the request timed out.</exception>
     public async Task<IGuildUser?> GetGuildUserAsync(
         ulong? guildId,
         ulong userId,
@@ -154,40 +156,14 @@ public sealed class GuildLookup
             return cachedUser;
         }
 
-        // Fetch from Discord REST API
         var requestOptions = new RequestOptions { CancelToken = cancellationToken };
-        return await FetchGuildUserAsync(
-            _logger,
-            async () => await _client.Rest.GetGuildUserAsync(resolvedGuildId, userId, requestOptions)
-                .ConfigureAwait(false),
-            userId,
-            cancellationToken).ConfigureAwait(false);
-    }
-
-    // An HTTP timeout surfaces as an OperationCanceledException too, so only the caller's own cancellation is rethrown.
-    internal static async Task<IGuildUser?> FetchGuildUserAsync(
-        ILogger logger,
-        Func<Task<IGuildUser?>> fetch,
-        ulong userId,
-        CancellationToken cancellationToken)
-    {
-        try
+        var user = await _client.Rest.GetGuildUserAsync(resolvedGuildId, userId, requestOptions).ConfigureAwait(false);
+        if (user is null)
         {
-            var user = await fetch().ConfigureAwait(false);
-            if (user != null)
-            {
-                return user;
-            }
+            _logger.UserNotFoundInApi(userId);
+        }
 
-            logger.UserNotFoundInApi(userId);
-            return null;
-        }
-        catch (Exception exception) when (!(exception is OperationCanceledException &&
-                                            cancellationToken.IsCancellationRequested))
-        {
-            logger.UserFetchFailed(exception, userId);
-            return null;
-        }
+        return user;
     }
 
     /// <summary>Finds the owner of a guild.</summary>
