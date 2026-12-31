@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using Discord.WebSocket;
 using HelperLib.Discord.Util;
 using Microsoft.Extensions.Logging;
-using Xunit.Abstractions;
 
 namespace HelperLib.Discord.Tests.Integration;
 

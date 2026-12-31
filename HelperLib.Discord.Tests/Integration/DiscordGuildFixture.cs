@@ -22,7 +22,7 @@ public sealed class DiscordGuildFixture : IAsyncLifetime
 
     internal ListLogger<GuildLookup> Logger { get; } = new();
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var token = IntegrationSettings.Token;
         if (string.IsNullOrWhiteSpace(token))
@@ -66,7 +66,7 @@ public sealed class DiscordGuildFixture : IAsyncLifetime
         }
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         if (Client is not null)
         {

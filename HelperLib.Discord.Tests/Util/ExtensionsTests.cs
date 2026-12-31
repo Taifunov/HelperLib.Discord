@@ -63,7 +63,7 @@ public class ExtensionsTests
         var channel = DiscordMockBuilder.CreateTextChannel();
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            channel.Object.SendImageAsync("http://127.0.0.1:0/image.png"));
+            channel.Object.SendImageAsync("http://127.0.0.1:0/image.png", cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public class ExtensionsTests
     {
         var channel = DiscordMockBuilder.CreateMessageChannel();
 
-        Assert.ThrowsAny<ArgumentException>(() => { _ = channel.Object.SendImageAsync(url!); });
+        Assert.ThrowsAny<ArgumentException>(() => { _ = channel.Object.SendImageAsync(url!, cancellationToken: TestContext.Current.CancellationToken); });
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public class ExtensionsTests
 
         Assert.Throws<ArgumentNullException>(() =>
         {
-            _ = channel.SendImageAsync("https://cdn.discordapp.com/image.png");
+            _ = channel.SendImageAsync("https://cdn.discordapp.com/image.png", cancellationToken: TestContext.Current.CancellationToken);
         });
     }
 

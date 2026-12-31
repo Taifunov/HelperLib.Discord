@@ -276,7 +276,7 @@ public class ReconnectStateCheckerTests
         return await check;
     }
 
-    private Task<bool> StartCheck(Func<Task> startAsync, CancellationToken cancellationToken = default)
+    private Task<bool> StartCheck(Func<Task> startAsync, CancellationToken? cancellationToken = null)
     {
         var checker = new ReconnectStateChecker(
             () => _state,
@@ -289,6 +289,6 @@ public class ReconnectStateCheckerTests
             Timeout,
             _logger,
             _terminations.Add);
-        return checker.CheckStateAsync(cancellationToken);
+        return checker.CheckStateAsync(cancellationToken ?? TestContext.Current.CancellationToken);
     }
 }
