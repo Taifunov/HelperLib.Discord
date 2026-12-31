@@ -34,18 +34,20 @@ internal sealed class ReconnectStateChecker(
             return true;
         }
 
-        if (!IsSafeToRestart(state))
+        if (IsSafeToRestart(state))
         {
-            logger.ClientAlreadyReconnecting();
-            if (!await WaitForStateAsync(IsSettled, cancellationToken).ConfigureAwait(false))
-            {
-                return GiveUp("Client stuck reconnecting.", cancellationToken);
-            }
+            return await RestartAsync(cancellationToken).ConfigureAwait(false);
+        }
 
-            if (getConnectionState() == ConnectionState.Connected)
-            {
-                return true;
-            }
+        logger.ClientAlreadyReconnecting();
+        if (!await WaitForStateAsync(IsSettled, cancellationToken).ConfigureAwait(false))
+        {
+            return GiveUp("Client stuck reconnecting.", cancellationToken);
+        }
+
+        if (getConnectionState() == ConnectionState.Connected)
+        {
+            return true;
         }
 
         return await RestartAsync(cancellationToken).ConfigureAwait(false);
