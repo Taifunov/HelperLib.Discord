@@ -71,9 +71,14 @@ internal sealed class ReconnectStateChecker(
 
         ObserveException(connect);
 
-        var startRefused = HasFailed(connect) && !IsSafeToRestart(getConnectionState());
+        if (HasFailed(connect) && !IsSafeToRestart(getConnectionState()))
+        {
+            logger.RestartRefused(connect.Exception);
+            return await WaitForRunningReconnectAsync(cancellationToken).ConfigureAwait(false);
+        }
+
         var settled = await WaitForStateAsync(
-            state => state == ConnectionState.Connected || (HasFailed(connect) && !startRefused),
+            state => state == ConnectionState.Connected || HasFailed(connect),
             cancellationToken).ConfigureAwait(false);
         if (!settled)
         {
@@ -96,6 +101,17 @@ internal sealed class ReconnectStateChecker(
         }
 
         return GiveUp("Client reset faulted.", cancellationToken);
+    }
+
+    private async Task<bool> WaitForRunningReconnectAsync(CancellationToken cancellationToken)
+    {
+        if (!await WaitForStateAsync(state => state == ConnectionState.Connected, cancellationToken).ConfigureAwait(false))
+        {
+            return GiveUp("Client reset timed out.", cancellationToken);
+        }
+
+        logger.ClientResetSucceeded();
+        return true;
     }
 
     private bool GiveUp(string reason, CancellationToken cancellationToken)

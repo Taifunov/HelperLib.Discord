@@ -41,6 +41,9 @@ internal static partial class Log
     [LoggerMessage(Level = LogLevel.Information, Message = "Attempting to reset the client")]
     internal static partial void ResettingClient(this ILogger logger);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The client refused the restart, waiting for the reconnect that already runs...")]
+    internal static partial void RestartRefused(this ILogger logger, Exception? exception);
+
     [LoggerMessage(Level = LogLevel.Error, Message = "Client reset faulted.")]
     internal static partial void ClientResetFaulted(this ILogger logger, Exception? exception);
 

@@ -251,6 +251,8 @@ public class ReconnectStateCheckerTests
         await CheckAsync(RefuseBecauseAlreadyConnecting);
 
         Assert.Equal(["Client reset timed out."], _terminations);
+        var refusal = Assert.Single(_logger.Entries, entry => entry.Exception is not null);
+        Assert.Contains("Cannot start an already running client.", refusal.Exception!.ToString());
     }
 
     private Task RefuseBecauseAlreadyConnecting()
