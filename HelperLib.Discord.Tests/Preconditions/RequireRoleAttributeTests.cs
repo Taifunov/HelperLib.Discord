@@ -22,21 +22,21 @@ public class RequireRoleAttributeTests
     }
 
     [Fact]
-    public async Task CheckRolesAsync_returns_success_when_user_has_required_role()
+    public void CheckRoles_returns_success_when_user_has_required_role()
     {
         var attribute = new RequireRoleAttribute(20);
 
-        var result = await attribute.CheckRolesAsync(CreateRoles(10, 20));
+        var result = attribute.CheckRoles(CreateRoles(10, 20));
 
         Assert.True(result.IsSuccess);
     }
 
     [Fact]
-    public async Task CheckRolesAsync_returns_configured_error_when_user_lacks_required_role()
+    public void CheckRoles_returns_configured_error_when_user_lacks_required_role()
     {
         var attribute = new RequireRoleAttribute(20, "blocked");
 
-        var result = await attribute.CheckRolesAsync(CreateRoles(10));
+        var result = attribute.CheckRoles(CreateRoles(10));
 
         Assert.False(result.IsSuccess);
         Assert.Equal("blocked", result.ErrorReason);
