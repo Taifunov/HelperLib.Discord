@@ -1,6 +1,5 @@
 using Discord;
 using Discord.Commands;
-using Discord.WebSocket;
 using HelperLib.Discord.Util;
 
 namespace HelperLib.Discord.Preconditions;
@@ -26,15 +25,13 @@ public class RequireRoleAttribute(ulong roleId, string errorMessage = "You are n
         CommandInfo command,
         IServiceProvider services)
     {
-        var result = context.User is SocketGuildUser guildUser
-            ? CheckRoles(guildUser.Roles)
-            : PreconditionResult.FromError("This command can only be used in a server.");
+        var result = context.User switch
+        {
+            IGuildUser user when RoleChecks.HasRolesAny(user, roleId) => PreconditionResult.FromSuccess(),
+            IGuildUser => PreconditionResult.FromError(errorMessage),
+            _ => PreconditionResult.FromError("This command can only be used in a server."),
+        };
 
         return Task.FromResult(result);
     }
-
-    internal PreconditionResult CheckRoles(IEnumerable<IRole> roles) =>
-        RoleChecks.HasRolesAny(roles, roleId)
-            ? PreconditionResult.FromSuccess()
-            : PreconditionResult.FromError(errorMessage);
 }
