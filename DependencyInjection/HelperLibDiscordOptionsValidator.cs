@@ -5,7 +5,6 @@ namespace HelperLib.Discord.DependencyInjection;
 /// <summary>Rejects timeouts that the watchdog cannot use.</summary>
 internal sealed class HelperLibDiscordOptionsValidator : IValidateOptions<HelperLibDiscordOptions>
 {
-    // Task.Delay and ITimer accept at most uint.MaxValue - 1 milliseconds, which is about 49.7 days.
     private static readonly TimeSpan MaxTimeout = TimeSpan.FromMilliseconds(uint.MaxValue - 1);
 
     public ValidateOptionsResult Validate(string? name, HelperLibDiscordOptions options)

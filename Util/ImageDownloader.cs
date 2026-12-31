@@ -31,7 +31,6 @@ internal sealed class ImageDownloader : IDisposable
             throw new ArgumentException("Images must use HTTPS on cdn.discordapp.com or media.discordapp.net.", nameof(url));
         }
 
-        // ResponseContentRead enforces HttpClient's buffer limit, including chunked responses.
         using var response = await _client.GetAsync(uri, HttpCompletionOption.ResponseContentRead, cancellationToken)
             .ConfigureAwait(false);
         response.EnsureSuccessStatusCode();

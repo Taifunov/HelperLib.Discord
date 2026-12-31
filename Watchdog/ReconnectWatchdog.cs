@@ -72,7 +72,6 @@ internal sealed class ReconnectWatchdog : IHostedService, IDisposable
             _clientEvents.AddLatencyUpdated(OnLatencyUpdated);
         }
 
-        // The host may start this service after the client connected, so no Connected event will come.
         if (_client.ConnectionState == ConnectionState.Connected)
         {
             _heartbeat.Arm();
@@ -135,11 +134,8 @@ internal sealed class ReconnectWatchdog : IHostedService, IDisposable
             return;
         }
 
-        // The reconnect check below owns the disconnected state.
         _heartbeat.Pause();
 
-        // Discord.Net raises Disconnected on every failed reconnect attempt. A second concurrent check
-        // could call StartAsync on a client that is already connecting and wrongly end the process.
         if (!TryBeginCheck(out var token))
         {
             _logger.DuplicateDisconnectIgnored();
@@ -166,7 +162,6 @@ internal sealed class ReconnectWatchdog : IHostedService, IDisposable
         }
     }
 
-    // Discord.Net awaits event handlers, so the reconnect timeout must not run inside this one.
     private Task OnDisconnected(Exception exception)
     {
         _ = RunDisconnectedCheckAsync(exception);
@@ -207,8 +202,6 @@ internal sealed class ReconnectWatchdog : IHostedService, IDisposable
         lock (_gate)
         {
             checkToken = _stopped ? new CancellationToken(canceled: true) : _reconnectCts.Token;
-            // A check on an older token is already cancelled or about to be (the token swap and the
-            // cancel are not atomic), so only a check on the current token makes this event a duplicate.
             if (_runningCheckToken == checkToken)
             {
                 return false;

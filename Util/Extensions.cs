@@ -78,7 +78,6 @@ public static class Extensions
         return SendImageAsync(channel, url, ImageDownloader, cancellationToken);
     }
 
-    // Takes the downloader as a parameter so tests can send an image without a network call.
     internal static async Task<IUserMessage> SendImageAsync(IMessageChannel channel, string url,
         ImageDownloader imageDownloader, CancellationToken cancellationToken = default)
     {

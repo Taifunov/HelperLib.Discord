@@ -30,7 +30,6 @@ internal sealed class ProcessTerminator(
             return;
         }
 
-        // The hard exit is armed first: its delay registers synchronously, so a failure below cannot prevent it.
         _ = ExitAfterGracePeriodAsync();
         logger.KillingProcess(reason);
         RequestGracefulStop();
@@ -53,7 +52,6 @@ internal sealed class ProcessTerminator(
     {
         try
         {
-            // The wait must outlive the host's stopping token, which is the very shutdown it backstops.
             await Task.Delay(options.Value.ShutdownGracePeriod, timeProvider).ConfigureAwait(false);
         }
         catch (Exception exception)

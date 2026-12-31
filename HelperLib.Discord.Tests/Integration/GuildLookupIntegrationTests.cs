@@ -236,7 +236,6 @@ public sealed class GuildLookupIntegrationTests
         Assert.True(RoleChecks.HasRolesAny(botUser, Guild.EveryoneRole.Id));
     }
 
-    // A guild may lack channels or emotes; the lookup is then not exercised, and the test does not fail.
     private bool TryGetFirst<TItem>(IEnumerable<TItem> items, string itemKind, [NotNullWhen(true)] out TItem? first)
         where TItem : class
     {

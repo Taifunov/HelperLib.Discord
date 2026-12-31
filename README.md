@@ -31,8 +31,15 @@ Breaking changes must be listed in the changelog below.
 Released: in progress
 
 - Breaking: the target framework is now `.NET 11` (was `.NET 10`). Consumers must target `.NET 11` or later.
+- Breaking: `GuildLookup.GetGuildUserAsync` throws when the Discord request fails, instead of logging an error and returning `null`. `null` now means that no guild id is available or that the user is not a member. The compiler does not report this change, so check your calls.
+- Breaking: `GuildLookup.GetGuildUsersAsync` replaces `GetGuildUsersByIdAsync` and returns the members as an `IReadOnlyList<IGuildUser>`, which is empty when the guild is missing. `Models.GuildUsersResult` is removed.
+- Breaking: `RoleChecks.HasRolesAny` and `HasRolesAll` take an `IGuildUser` instead of a `SocketGuildUser`, and the parameter is named `user`. Calls with a positional argument only need a recompile.
+- Breaking: removed the `SendEmbedAsync` overloads for `ITextChannel` and `IDMChannel`. The `IMessageChannel` overloads accept both, so calls only need a recompile. The parameters `e` and `eb` are now `embed` and `builder`.
+- Changed: `RequireRoleAttribute` accepts any `IGuildUser`, such as a member that came from the Discord API.
+- Changed: the watchdog logs one entry when the client connects, and logs the exception that Discord.Net gives as the disconnect reason. All guild lookup warnings about a missing target name the guild.
 - Changed: the package no longer depends on `Microsoft.Extensions.DependencyInjection.Abstractions`, `Hosting.Abstractions`, `Logging.Abstractions` and `Options`, because `.NET 11` includes them.
 - Changed: `SendImageAsync` renews its pooled connections every 15 minutes, so a long-running bot follows DNS changes.
+- Fixed: the reconnect watchdog no longer ends the process when Discord.Net starts its own reconnect at the same moment and refuses the restart. It waits up to `ReconnectTimeout` for that reconnect.
 - Fixed: the reconnect watchdog no longer logs "State came back okay" after it gives up and ends the process.
 - Fixed: `GuildLookup.GetGuildUserAsync` no longer logs a warning when the guild or user is not in the cache and it asks the Discord API instead.
 
@@ -108,6 +115,14 @@ Version 2.0.0 works only through dependency injection. Run your bot in a generic
 | `Util.MentionUtils` | `Discord.MentionUtils` from Discord.Net. |
 | `ConsoleLogger` and console output | Removed. Configure logging in the host. |
 
+## Migration from 2.x
+
+| 2.x | 3.0.0 |
+| --- | --- |
+| `await lookup.GetGuildUserAsync(...)` returns `null` on a failed request | Catch the Discord.Net exception, for example `HttpException`, where a failure is acceptable. |
+| `var result = await lookup.GetGuildUsersByIdAsync(id)` and `result.Users` | `var users = await lookup.GetGuildUsersAsync(id)`. Call `GetGuild` first if you must tell a missing guild from an empty list. |
+| `SendEmbedAsync(e: ...)`, `SendEmbedAsync(eb: ...)` | `SendEmbedAsync(embed: ...)`, `SendEmbedAsync(builder: ...)` |
+
 ## Features
 
 - `DependencyInjection.ServiceCollectionExtensions.AddHelperLibDiscord`: Registers the library in a host.
@@ -116,7 +131,6 @@ Version 2.0.0 works only through dependency injection. Run your bot in a generic
 - `Util.RoleChecks`: Static role-membership check helpers.
 - `Util.Extensions`: Extension helpers for sending `Embed`/`EmbedBuilder` and sending images from URLs.
 - `Preconditions.RequireRoleAttribute`: Discord.Commands precondition attribute that restricts usage to a role id.
-- `Models.GuildUsersResult`: Lightweight result type for guild user enumeration.
 - Reconnect watchdog: A hosted service that backstops Discord.Net's reconnect logic.
 
 ## Usage
@@ -179,7 +193,7 @@ The watchdog is a backstop for Discord.Net's own `ConnectionManager`. It acts on
 - It restarts the client with `StartAsync()` only when the state is `Disconnected`. Discord.Net throws for any other state.
 - If the state is `Connecting` or `Disconnecting`, it waits up to `ReconnectTimeout` for the state to settle.
 - After a restart, it waits up to `ReconnectTimeout` for the state `Connected`.
-- It ends the process when the client stays in `Connecting` or `Disconnecting`, when the restarted client does not reach `Connected`, or when the restart task faults.
+- It ends the process when the client stays in `Connecting` or `Disconnecting`, when the restarted client does not reach `Connected`, or when the restart task faults. If Discord.Net refuses the restart because its own reconnect already runs, the watchdog waits for that reconnect instead.
 - Heartbeat liveness: while the client is `Connected`, a `LatencyUpdated` or `Connected` event must arrive within `HeartbeatTimeout`. The check pauses while the client is disconnected.
 
 To end the process, the watchdog does these steps in order:
@@ -229,6 +243,8 @@ Fetch a guild user with REST fallback:
 var user = await lookup.GetGuildUserAsync(guildId, userId);
 ```
 
+The result is `null` when the user is not a member of the guild. A failed request throws.
+
 ## Notes
 
 - `HelperLib.Discord` is a convenience layer over Discord.NET.
@@ -263,7 +279,8 @@ You can also set the token in the `HELPERLIB_DISCORD_TOKEN` environment variable
 The root `.editorconfig` sets the formatting, naming and analyzer rules for all C# code. Visual Studio, Rider and VS Code (C# Dev Kit) apply it while you edit.
 
 - Rules with severity `error` that the compiler or the .NET analyzers report (for example CS4014, CS8603, CA2016, CA2254) fail `dotnet build`.
-- Code-style rules (file-scoped namespaces, naming, `readonly` fields, unused and unordered usings, whitespace) are not checked by the build. Check them with `dotnet format`.
+- Code-style rules with their own severity entry (for example file-scoped namespaces, naming, `readonly` fields, unused usings) also fail the build of the library project, but not of the test project.
+- Whitespace and the other style options are checked only by `dotnet format`.
 
 Before you open a pull request, run:
 

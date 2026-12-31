@@ -44,7 +44,7 @@ dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.underscore_camel_case.required_prefix = _
 dotnet_naming_style.underscore_camel_case.capitalization = camel_case
-# Diagnostics set to error (IDE* rules are enforced by dotnet format, not by dotnet build).
+# Diagnostics set to error (the build of the library project checks all of them; the test project checks IDE* rules only in dotnet format).
 [*.cs]
 dotnet_diagnostic.CS4014.severity = error
 dotnet_diagnostic.CS1998.severity = error

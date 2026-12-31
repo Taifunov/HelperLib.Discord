@@ -12,10 +12,8 @@ internal static class IntegrationSettings
     private const string GuildIdEnvironmentVariable = "HELPERLIB_DISCORD_GUILD_ID";
     private const string GuildIdUserSecretsKey = "HelperLibDiscord:GuildId";
 
-    // A public guild id, not a secret.
     private const ulong DefaultGuildId = 872032510962446346;
 
-    // The configuration is built while xUnit discovers the tests, so a failure here must not break the discovery.
     private static readonly (IConfigurationRoot? Root, string? Error) Loaded = Load();
 
     /// <summary>Why the configuration could not be read; <see langword="null"/> when it was read. It never contains the token.</summary>

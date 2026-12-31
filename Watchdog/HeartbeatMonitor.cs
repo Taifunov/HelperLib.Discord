@@ -91,7 +91,6 @@ internal sealed class HeartbeatMonitor : IDisposable
 
     private void OnTimerElapsed(object? state)
     {
-        // A callback already queued when the monitor paused or disposed must not fire.
         lock (_gate)
         {
             if (!_armed)
@@ -99,8 +98,6 @@ internal sealed class HeartbeatMonitor : IDisposable
                 return;
             }
 
-            // A Beat or Arm may have restarted the wait after this callback was queued, and a timer may fire
-            // slightly early. Either way the wait is not over, so wait for the rest of it.
             var remaining = _timeout - _timeProvider.GetElapsedTime(_waitStartTimestamp);
             if (remaining > TimeSpan.Zero)
             {
@@ -108,8 +105,6 @@ internal sealed class HeartbeatMonitor : IDisposable
                 return;
             }
 
-            // Disarming and checking the connection under the same lock as Arm and Pause means a callback
-            // that outlives a disconnect and reconnect cannot end the new connection, and one expiry fires once.
             _armed = false;
             if (!_isConnected())
             {
@@ -117,7 +112,6 @@ internal sealed class HeartbeatMonitor : IDisposable
             }
         }
 
-        // Outside the lock, because the timeout action may run user callbacks.
         _onTimeout();
     }
 }
