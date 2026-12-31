@@ -9,89 +9,51 @@ public static class Extensions
 {
     private static readonly ImageDownloader ImageDownloader = new();
 
-    /// <summary>Sends an embed to a text channel.</summary>
-    /// <param name="channel">The destination.</param>
-    /// <param name="e">The embed to send.</param>
-    /// <returns>The sent message.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="channel"/> or <paramref name="e"/> is <see langword="null"/>. Thrown at the call, not from the returned task.</exception>
-    public static Task<IUserMessage> SendEmbedAsync(this ITextChannel channel, Embed e) =>
-        SendEmbedAsync((IMessageChannel)channel, e);
-
-    /// <summary>Builds an embed and sends it to a text channel.</summary>
-    /// <param name="channel">The destination.</param>
-    /// <param name="eb">The embed builder to build and send.</param>
-    /// <returns>The sent message.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="eb"/> or <paramref name="channel"/> is <see langword="null"/>. Thrown at the call, not from the returned task.</exception>
-    public static Task<IUserMessage> SendEmbedAsync(this ITextChannel channel, EmbedBuilder eb)
-    {
-        ArgumentNullException.ThrowIfNull(eb);
-        return SendEmbedAsync(channel, eb.Build());
-    }
-
     /// <summary>Sends an embed to a message channel.</summary>
     /// <param name="channel">The destination.</param>
-    /// <param name="e">The embed to send.</param>
+    /// <param name="embed">The embed to send.</param>
     /// <returns>The sent message.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="channel"/> or <paramref name="e"/> is <see langword="null"/>. Thrown at the call, not from the returned task.</exception>
-    public static Task<IUserMessage> SendEmbedAsync(this IMessageChannel channel, Embed e)
+    /// <exception cref="ArgumentNullException"><paramref name="channel"/> or <paramref name="embed"/> is <see langword="null"/>. Thrown at the call, not from the returned task.</exception>
+    public static Task<IUserMessage> SendEmbedAsync(this IMessageChannel channel, Embed embed)
     {
         ArgumentNullException.ThrowIfNull(channel);
-        ArgumentNullException.ThrowIfNull(e);
-        return channel.SendMessageAsync(string.Empty, false, e);
+        ArgumentNullException.ThrowIfNull(embed);
+        return channel.SendMessageAsync(string.Empty, false, embed);
     }
 
     /// <summary>Builds an embed and sends it to a message channel.</summary>
     /// <param name="channel">The destination.</param>
-    /// <param name="eb">The embed builder to build and send.</param>
+    /// <param name="builder">The embed builder to build and send.</param>
     /// <returns>The sent message.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="eb"/> or <paramref name="channel"/> is <see langword="null"/>. Thrown at the call, not from the returned task.</exception>
-    public static Task<IUserMessage> SendEmbedAsync(this IMessageChannel channel, EmbedBuilder eb)
+    /// <exception cref="ArgumentNullException"><paramref name="builder"/> or <paramref name="channel"/> is <see langword="null"/>. Thrown at the call, not from the returned task.</exception>
+    public static Task<IUserMessage> SendEmbedAsync(this IMessageChannel channel, EmbedBuilder builder)
     {
-        ArgumentNullException.ThrowIfNull(eb);
-        return SendEmbedAsync(channel, eb.Build());
+        ArgumentNullException.ThrowIfNull(builder);
+        return SendEmbedAsync(channel, builder.Build());
     }
 
     /// <summary>Builds an embed and sends it to a user as a direct message.</summary>
     /// <param name="user">The destination.</param>
-    /// <param name="eb">The embed builder to build and send.</param>
+    /// <param name="builder">The embed builder to build and send.</param>
     /// <returns>The sent message.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="eb"/> or <paramref name="user"/> is <see langword="null"/>. Thrown at the call, not from the returned task.</exception>
-    public static Task<IUserMessage> SendEmbedAsync(this IUser user, EmbedBuilder eb)
+    /// <exception cref="ArgumentNullException"><paramref name="builder"/> or <paramref name="user"/> is <see langword="null"/>. Thrown at the call, not from the returned task.</exception>
+    public static Task<IUserMessage> SendEmbedAsync(this IUser user, EmbedBuilder builder)
     {
-        ArgumentNullException.ThrowIfNull(eb);
-        return SendEmbedAsync(user, eb.Build());
+        ArgumentNullException.ThrowIfNull(builder);
+        return SendEmbedAsync(user, builder.Build());
     }
 
     /// <summary>Sends an embed to a user as a direct message.</summary>
     /// <param name="user">The destination.</param>
-    /// <param name="e">The embed to send.</param>
+    /// <param name="embed">The embed to send.</param>
     /// <returns>The sent message.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="user"/> or <paramref name="e"/> is <see langword="null"/>. Thrown at the call, not from the returned task.</exception>
-    public static Task<IUserMessage> SendEmbedAsync(this IUser user, Embed e)
+    /// <exception cref="ArgumentNullException"><paramref name="user"/> or <paramref name="embed"/> is <see langword="null"/>. Thrown at the call, not from the returned task.</exception>
+    public static Task<IUserMessage> SendEmbedAsync(this IUser user, Embed embed)
     {
         ArgumentNullException.ThrowIfNull(user);
-        ArgumentNullException.ThrowIfNull(e);
-        return user.SendMessageAsync(string.Empty, false, e);
+        ArgumentNullException.ThrowIfNull(embed);
+        return user.SendMessageAsync(string.Empty, false, embed);
     }
-
-    /// <summary>Builds an embed and sends it to a direct message channel.</summary>
-    /// <param name="channel">The destination.</param>
-    /// <param name="eb">The embed builder to build and send.</param>
-    /// <returns>The sent message.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="eb"/> or <paramref name="channel"/> is <see langword="null"/>. Thrown at the call, not from the returned task.</exception>
-    public static Task<IUserMessage> SendEmbedAsync(this IDMChannel channel, EmbedBuilder eb)
-    {
-        ArgumentNullException.ThrowIfNull(eb);
-        return SendEmbedAsync(channel, eb.Build());
-    }
-
-    /// <summary>Sends an embed to a direct message channel.</summary>
-    /// <param name="channel">The destination.</param>
-    /// <param name="e">The embed to send.</param>
-    /// <returns>The sent message.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="channel"/> or <paramref name="e"/> is <see langword="null"/>. Thrown at the call, not from the returned task.</exception>
-    public static Task<IUserMessage> SendEmbedAsync(this IDMChannel channel, Embed e) =>
-        SendEmbedAsync((IMessageChannel)channel, e);
 
     /// <summary>
     /// Downloads an image and uploads it to a channel as <c>image.png</c>. Only HTTPS URLs on

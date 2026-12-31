@@ -8,29 +8,6 @@ namespace HelperLib.Discord.Tests.Util;
 public class ExtensionsTests
 {
     [Fact]
-    public async Task SendEmbedAsync_with_text_channel_sends_empty_text_and_embed()
-    {
-        var channel = DiscordMockBuilder.CreateTextChannel();
-        var embed = new EmbedBuilder().WithTitle("status").Build();
-
-        var message = await channel.Object.SendEmbedAsync(embed);
-
-        Assert.NotNull(message);
-        channel.VerifyEmbedSentOnce(sent => Equals(sent, embed));
-    }
-
-    [Fact]
-    public async Task SendEmbedAsync_with_text_channel_builder_builds_and_sends_embed()
-    {
-        var channel = DiscordMockBuilder.CreateTextChannel();
-        var builder = new EmbedBuilder().WithTitle("status");
-
-        await channel.Object.SendEmbedAsync(builder);
-
-        channel.VerifyEmbedSentOnce(sent => sent.Title == "status");
-    }
-
-    [Fact]
     public async Task SendEmbedAsync_with_message_channel_sends_empty_text_and_embed()
     {
         var channel = DiscordMockBuilder.CreateMessageChannel();
@@ -50,28 +27,6 @@ public class ExtensionsTests
         await channel.Object.SendEmbedAsync(builder);
 
         channel.VerifyEmbedSentOnce(sent => sent.Description == "ready");
-    }
-
-    [Fact]
-    public async Task SendEmbedAsync_with_dm_channel_sends_empty_text_and_embed()
-    {
-        var channel = DiscordMockBuilder.CreateDMChannel();
-        var embed = new EmbedBuilder().WithTitle("dm").Build();
-
-        await channel.Object.SendEmbedAsync(embed);
-
-        channel.VerifyEmbedSentOnce(sent => Equals(sent, embed));
-    }
-
-    [Fact]
-    public async Task SendEmbedAsync_with_dm_channel_builder_builds_and_sends_embed()
-    {
-        var channel = DiscordMockBuilder.CreateDMChannel();
-        var builder = new EmbedBuilder().WithTitle("dm");
-
-        await channel.Object.SendEmbedAsync(builder);
-
-        channel.VerifyEmbedSentOnce(sent => sent.Title == "dm");
     }
 
     [Fact]
@@ -109,15 +64,6 @@ public class ExtensionsTests
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
             channel.Object.SendImageAsync("http://127.0.0.1:0/image.png"));
-    }
-
-    [Fact]
-    public async Task SendImageAsync_with_dm_channel_validates_url_instead_of_casting_to_text_channel()
-    {
-        var channel = DiscordMockBuilder.CreateDMChannel();
-
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            ((IMessageChannel)channel.Object).SendImageAsync("https://example.invalid/image.png"));
     }
 
     [Fact]
