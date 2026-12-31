@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Discord;
 using Discord.WebSocket;
-using HelperLib.Discord.Models;
 using HelperLib.Discord.Util;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -221,27 +220,27 @@ public sealed class GuildLookup
     /// </summary>
     /// <param name="guildId">The guild ID (uses default if null)</param>
     /// <param name="cancellationToken">Cancels the Discord API requests, if any</param>
-    /// <returns>The members; unsuccessful when the guild is missing or has no members</returns>
-    public async ValueTask<GuildUsersResult> GetGuildUsersByIdAsync(
+    /// <returns>The members; empty when the guild is missing</returns>
+    public async Task<IReadOnlyList<IGuildUser>> GetGuildUsersAsync(
         ulong? guildId,
         CancellationToken cancellationToken = default)
     {
-        if (!GetGuild(guildId, out var outGuild))
+        if (!GetGuild(guildId, out var guild))
         {
-            return new GuildUsersResult(false, []);
+            return [];
         }
 
-        var usersList = new List<IGuildUser>();
+        var users = new List<IGuildUser>();
         var requestOptions = new RequestOptions { CancelToken = cancellationToken };
-        await foreach (var page in outGuild
+        await foreach (var page in guild
                            .GetUsersAsync(requestOptions)
                            .WithCancellation(cancellationToken)
                            .ConfigureAwait(false))
         {
-            usersList.AddRange(page);
+            users.AddRange(page);
         }
 
-        return new GuildUsersResult(usersList.Count > 0, usersList);
+        return users;
     }
 
     private bool TryResolveGuildId(ulong? guildId, out ulong resolvedGuildId)

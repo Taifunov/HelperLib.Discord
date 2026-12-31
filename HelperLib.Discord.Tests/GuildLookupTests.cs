@@ -1,6 +1,5 @@
 using Discord;
 using Discord.WebSocket;
-using HelperLib.Discord.Models;
 using HelperLib.Discord.Util;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -160,12 +159,9 @@ public class GuildLookupTests : IDisposable
     }
 
     [Fact]
-    public async Task GetGuildUsersByIdAsync_returns_unsuccessful_result_when_guild_is_missing()
+    public async Task GetGuildUsersAsync_returns_no_users_when_guild_is_missing()
     {
-        GuildUsersResult result = await CreateLookup().GetGuildUsersByIdAsync(123);
-
-        Assert.False(result.Success);
-        Assert.Empty(result.Users);
+        Assert.Empty(await CreateLookup().GetGuildUsersAsync(872032510962446346));
     }
 
     [Theory]

@@ -221,12 +221,11 @@ public sealed class GuildLookupIntegrationTests
     }
 
     [IntegrationFact]
-    public async Task GetGuildUsersByIdAsync_ReturnsMembersIncludingBotUser()
+    public async Task GetGuildUsersAsync_ReturnsMembersIncludingBotUser()
     {
-        var result = await Lookup.GetGuildUsersByIdAsync(GuildId);
+        var users = await Lookup.GetGuildUsersAsync(GuildId);
 
-        Assert.True(result.Success);
-        Assert.Contains(result.Users, user => user.Id == BotUserId);
+        Assert.Contains(users, user => user.Id == BotUserId);
     }
 
     [IntegrationFact]
