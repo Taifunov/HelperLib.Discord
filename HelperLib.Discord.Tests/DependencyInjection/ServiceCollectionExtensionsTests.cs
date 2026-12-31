@@ -133,12 +133,12 @@ public class ServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddHelperLibDiscord_validates_the_options_when_the_host_starts()
+    public async Task AddHelperLibDiscord_validates_the_options_when_the_host_starts()
     {
         using var provider = BuildProvider(options => options.ShutdownGracePeriod = TimeSpan.Zero);
-        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+        var startupValidator = provider.GetRequiredService<IAsyncStartupValidator>();
 
-        var exception = Assert.Throws<OptionsValidationException>(startupValidator.Validate);
+        var exception = await Assert.ThrowsAsync<OptionsValidationException>(() => startupValidator.ValidateAsync(CancellationToken.None));
         Assert.Contains("ShutdownGracePeriod must be positive and at most 49.7 days.", exception.Failures);
     }
 

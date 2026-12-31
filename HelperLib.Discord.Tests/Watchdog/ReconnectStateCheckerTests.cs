@@ -221,6 +221,46 @@ public class ReconnectStateCheckerTests
         Assert.Empty(_terminations);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Waits_for_the_running_reconnect_when_it_makes_the_client_refuse_the_restart(bool firstAttemptFails)
+    {
+        _state = ConnectionState.Disconnected;
+
+        var check = StartCheck(RefuseBecauseAlreadyConnecting);
+        await _time.AdvanceAsync(TimeSpan.FromSeconds(1), check);
+        if (firstAttemptFails)
+        {
+            _state = ConnectionState.Disconnected;
+            await _time.AdvanceAsync(TimeSpan.FromSeconds(1), check);
+        }
+
+        _state = ConnectionState.Connected;
+        await _time.AdvanceUntilCompletedAsync(check, TimeSpan.FromSeconds(2));
+
+        Assert.True(await check);
+        Assert.Empty(_terminations);
+    }
+
+    [Fact]
+    public async Task Terminates_after_the_timeout_when_the_reconnect_that_refused_the_restart_never_connects()
+    {
+        _state = ConnectionState.Disconnected;
+
+        await CheckAsync(RefuseBecauseAlreadyConnecting);
+
+        Assert.Equal(["Client reset timed out."], _terminations);
+        var refusal = Assert.Single(_logger.Entries, entry => entry.Exception is not null);
+        Assert.Contains("Cannot start an already running client.", refusal.Exception!.ToString());
+    }
+
+    private Task RefuseBecauseAlreadyConnecting()
+    {
+        _state = ConnectionState.Connecting;
+        return Task.FromException(new InvalidOperationException("Cannot start an already running client."));
+    }
+
     private static Task StartCompleted() => Task.CompletedTask;
 
     private Task ConnectOnStart()
@@ -229,11 +269,16 @@ public class ReconnectStateCheckerTests
         return Task.CompletedTask;
     }
 
-    private Task CheckAsync(Func<Task> startAsync) =>
-        _time.AdvanceUntilCompletedAsync(StartCheck(startAsync), Timeout + TimeSpan.FromSeconds(1));
+    private async Task<bool> CheckAsync(Func<Task> startAsync)
+    {
+        var check = StartCheck(startAsync);
+        await _time.AdvanceUntilCompletedAsync(check, Timeout + TimeSpan.FromSeconds(1));
+        return await check;
+    }
 
-    private Task StartCheck(Func<Task> startAsync, CancellationToken cancellationToken = default) =>
-        ReconnectStateChecker.CheckStateAsync(
+    private Task<bool> StartCheck(Func<Task> startAsync, CancellationToken cancellationToken = default)
+    {
+        var checker = new ReconnectStateChecker(
             () => _state,
             () =>
             {
@@ -243,6 +288,7 @@ public class ReconnectStateCheckerTests
             _time,
             Timeout,
             _logger,
-            _terminations.Add,
-            cancellationToken);
+            _terminations.Add);
+        return checker.CheckStateAsync(cancellationToken);
+    }
 }

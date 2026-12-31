@@ -44,7 +44,6 @@ public class ReconnectWatchdogHeartbeatTests
     [Fact]
     public async Task Disconnected_pauses_the_heartbeat_wait_because_the_reconnect_check_owns_that_state()
     {
-        // The client mock stays Connected, so only the pause can keep the heartbeat from terminating.
         using var harness = new WatchdogHarness(ConnectionState.Connected);
         await harness.StartConnectedAsync();
 

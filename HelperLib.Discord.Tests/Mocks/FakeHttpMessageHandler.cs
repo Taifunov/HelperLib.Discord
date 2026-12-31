@@ -12,7 +12,6 @@ internal sealed class FakeHttpMessageHandler(Func<HttpResponseMessage> createRes
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        // Like the real handler, a cancelled request must not reach the network.
         cancellationToken.ThrowIfCancellationRequested();
         Requests++;
         return Task.FromResult(createResponse());

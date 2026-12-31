@@ -18,6 +18,8 @@ live credentials or disclose exploitable details in a public issue.
 - The reconnect watchdog can terminate the process after unrecoverable failure.
   Run the bot under a supervisor if automatic restart is required.
 
-Pull request CI runs with read-only repository permissions. Only manually
-dispatched release workflows on the default branch can prepare or publish
-releases; publishing uses NuGet Trusted Publishing.
+Pull request CI runs with read-only repository permissions. A release is
+prepared only by a manually dispatched workflow, which opens a version pull
+request. Merging that pull request to the default branch publishes the release
+automatically; the publish workflow can also be dispatched manually on that
+branch. Publishing uses NuGet Trusted Publishing.

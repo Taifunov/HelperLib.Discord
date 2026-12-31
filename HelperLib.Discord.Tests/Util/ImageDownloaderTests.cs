@@ -67,6 +67,16 @@ public class ImageDownloaderTests
         await Assert.ThrowsAsync<HttpRequestException>(() => downloader.DownloadAsync("https://cdn.discordapp.com/image.png"));
     }
 
+    [Fact]
+    public void Default_handler_follows_no_redirects_keeps_no_cookies_and_renews_connections()
+    {
+        using var handler = ImageDownloader.CreateHandler();
+
+        Assert.False(handler.AllowAutoRedirect);
+        Assert.False(handler.UseCookies);
+        Assert.Equal(TimeSpan.FromMinutes(15), handler.PooledConnectionLifetime);
+    }
+
     private sealed class UnknownLengthContent : HttpContent
     {
         protected override bool TryComputeLength(out long length)

@@ -12,8 +12,12 @@ public static class DiscordMockBuilder
 
     public static Mock<IDMChannel> CreateDMChannel() => CreateMessageChannel<IDMChannel>();
 
-    public static IReadOnlyCollection<IRole> CreateRoles(params ulong[] roleIds) =>
-        roleIds.Select(CreateRole).ToArray();
+    public static IGuildUser CreateGuildUser(params ulong[] roleIds)
+    {
+        var user = new Mock<IGuildUser>();
+        user.SetupGet(mock => mock.RoleIds).Returns(roleIds);
+        return user.Object;
+    }
 
     /// <summary>Verifies that exactly one message with empty text and a matching embed was sent.</summary>
     public static void VerifyEmbedSentOnce<TChannel>(this Mock<TChannel> channel, Expression<Func<Embed, bool>> embed)
@@ -106,12 +110,5 @@ public static class DiscordMockBuilder
             .ReturnsAsync(new Mock<IUserMessage>().Object);
 
         return mock;
-    }
-
-    private static IRole CreateRole(ulong roleId)
-    {
-        var role = new Mock<IRole>();
-        role.Setup(r => r.Id).Returns(roleId);
-        return role.Object;
     }
 }

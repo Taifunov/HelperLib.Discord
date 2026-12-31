@@ -7,16 +7,19 @@ internal sealed class ImageDownloader : IDisposable
 
     internal ImageDownloader(HttpMessageHandler? handler = null)
     {
-        _client = new HttpClient(handler ?? new HttpClientHandler
-        {
-            AllowAutoRedirect = false,
-            UseCookies = false
-        })
+        _client = new HttpClient(handler ?? CreateHandler())
         {
             Timeout = TimeSpan.FromSeconds(30),
             MaxResponseContentBufferSize = MaxImageBytes
         };
     }
+
+    internal static SocketsHttpHandler CreateHandler() => new()
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false,
+        PooledConnectionLifetime = TimeSpan.FromMinutes(15)
+    };
 
     internal async Task<byte[]> DownloadAsync(string url, CancellationToken cancellationToken = default)
     {
@@ -28,7 +31,6 @@ internal sealed class ImageDownloader : IDisposable
             throw new ArgumentException("Images must use HTTPS on cdn.discordapp.com or media.discordapp.net.", nameof(url));
         }
 
-        // ResponseContentRead enforces HttpClient's buffer limit, including chunked responses.
         using var response = await _client.GetAsync(uri, HttpCompletionOption.ResponseContentRead, cancellationToken)
             .ConfigureAwait(false);
         response.EnsureSuccessStatusCode();

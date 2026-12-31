@@ -116,7 +116,7 @@ public sealed class GuildLookupIntegrationTests
     {
         Assert.False(Lookup.GetCategory(GuildId, MissingId, out _));
 
-        NewEntries.AssertSingleEntry(LogLevel.Warning, $"No such category {MissingId}");
+        NewEntries.AssertSingleEntry(LogLevel.Warning, $"No such category {MissingId} on guild {GuildId}");
     }
 
     [IntegrationFact]
@@ -180,7 +180,7 @@ public sealed class GuildLookupIntegrationTests
     {
         Assert.False(Lookup.GetGuildUserById(GuildId, MissingId, out _));
 
-        NewEntries.AssertSingleEntry(LogLevel.Warning, $"Failed to get SocketGuildUser {MissingId}");
+        NewEntries.AssertSingleEntry(LogLevel.Warning, $"No cached user {MissingId} on guild {GuildId}");
     }
 
     [IntegrationFact]
@@ -198,7 +198,7 @@ public sealed class GuildLookupIntegrationTests
         var user = await Lookup.GetGuildUserAsync(GuildId, MissingId, forceRefresh: true);
 
         Assert.Null(user);
-        NewEntries.AssertSingleEntry(LogLevel.Warning, $"Failed to get user {MissingId} from Discord API");
+        NewEntries.AssertSingleEntry(LogLevel.Warning, $"Discord has no user {MissingId} on guild {GuildId}");
     }
 
     [IntegrationFact]
@@ -221,12 +221,11 @@ public sealed class GuildLookupIntegrationTests
     }
 
     [IntegrationFact]
-    public async Task GetGuildUsersByIdAsync_ReturnsMembersIncludingBotUser()
+    public async Task GetGuildUsersAsync_ReturnsMembersIncludingBotUser()
     {
-        var result = await Lookup.GetGuildUsersByIdAsync(GuildId);
+        var users = await Lookup.GetGuildUsersAsync(GuildId);
 
-        Assert.True(result.Success);
-        Assert.Contains(result.Users, user => user.Id == BotUserId);
+        Assert.Contains(users, user => user.Id == BotUserId);
     }
 
     [IntegrationFact]
@@ -237,7 +236,6 @@ public sealed class GuildLookupIntegrationTests
         Assert.True(RoleChecks.HasRolesAny(botUser, Guild.EveryoneRole.Id));
     }
 
-    // A guild may lack channels or emotes; the lookup is then not exercised, and the test does not fail.
     private bool TryGetFirst<TItem>(IEnumerable<TItem> items, string itemKind, [NotNullWhen(true)] out TItem? first)
         where TItem : class
     {

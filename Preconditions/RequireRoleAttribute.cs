@@ -1,6 +1,5 @@
 using Discord;
 using Discord.Commands;
-using Discord.WebSocket;
 using HelperLib.Discord.Util;
 
 namespace HelperLib.Discord.Preconditions;
@@ -21,25 +20,17 @@ public class RequireRoleAttribute(ulong roleId, string errorMessage = "You are n
     /// <param name="command">The command being checked.</param>
     /// <param name="services">The service provider.</param>
     /// <returns>The precondition result.</returns>
-    public override async Task<PreconditionResult> CheckPermissionsAsync(
+    public override Task<PreconditionResult> CheckPermissionsAsync(
         ICommandContext context,
         CommandInfo command,
         IServiceProvider services)
     {
-        if (context.User is not SocketGuildUser guildUser)
+        var result = context.User switch
         {
-            return PreconditionResult.FromError("This command can only be used in a server.");
-        }
-
-        return await CheckRolesAsync(guildUser.Roles).ConfigureAwait(false);
-    }
-
-    internal Task<PreconditionResult> CheckRolesAsync(IEnumerable<IRole> roles)
-    {
-        var hasRequiredRole = RoleChecks.HasRolesAny(roles, roleId);
-        var result = hasRequiredRole
-            ? PreconditionResult.FromSuccess()
-            : PreconditionResult.FromError(errorMessage);
+            IGuildUser user when RoleChecks.HasRolesAny(user, roleId) => PreconditionResult.FromSuccess(),
+            IGuildUser => PreconditionResult.FromError(errorMessage),
+            _ => PreconditionResult.FromError("This command can only be used in a server."),
+        };
 
         return Task.FromResult(result);
     }

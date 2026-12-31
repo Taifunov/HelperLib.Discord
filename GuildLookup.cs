@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Discord;
 using Discord.WebSocket;
-using HelperLib.Discord.Models;
 using HelperLib.Discord.Util;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -92,7 +91,7 @@ public sealed class GuildLookup
         TryFind(
             guildId,
             guild => guild.GetCategoryChannel(categoryId),
-            (logger, _) => logger.NoSuchCategory(categoryId),
+            (logger, resolvedGuildId) => logger.NoSuchCategory(categoryId, resolvedGuildId),
             out outCategory);
 
     /// <summary>Finds a role in a guild.</summary>
@@ -128,7 +127,7 @@ public sealed class GuildLookup
         TryFind(
             guildId,
             guild => guild.GetUser(userId),
-            (logger, _) => logger.GuildUserNotFound(userId),
+            (logger, resolvedGuildId) => logger.GuildUserNotFound(userId, resolvedGuildId),
             out user);
 
     /// <summary>
@@ -137,8 +136,11 @@ public sealed class GuildLookup
     /// <param name="guildId">The guild ID (uses default if null)</param>
     /// <param name="userId">The user ID to fetch</param>
     /// <param name="forceRefresh">If true, bypasses cache and always fetches from API</param>
-    /// <param name="cancellationToken">Cancels the Discord API request; cancellation is thrown, not swallowed</param>
-    /// <returns>The guild user, or null if not found</returns>
+    /// <param name="cancellationToken">Cancels the Discord API request</param>
+    /// <returns>The guild user, or null when no guild id is available or the user is not a member of the guild</returns>
+    /// <remarks>A failed request throws the exception of Discord.Net, so a null result never means that Discord was unavailable.</remarks>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled before the request.</exception>
+    /// <exception cref="TimeoutException">The request timed out. Discord.Net can also throw this when the token is cancelled during the request.</exception>
     public async Task<IGuildUser?> GetGuildUserAsync(
         ulong? guildId,
         ulong userId,
@@ -150,46 +152,20 @@ public sealed class GuildLookup
             return null;
         }
 
-        // Try cache first unless forceRefresh is requested
-        if (!forceRefresh && GetGuildUserById(resolvedGuildId, userId, out var cachedUser))
+        if (!forceRefresh && _client.GetGuild(resolvedGuildId)?.GetUser(userId) is { } cachedUser)
         {
             return cachedUser;
         }
 
-        // Fetch from Discord REST API
+        cancellationToken.ThrowIfCancellationRequested();
         var requestOptions = new RequestOptions { CancelToken = cancellationToken };
-        return await FetchGuildUserAsync(
-            _logger,
-            async () => await _client.Rest.GetGuildUserAsync(resolvedGuildId, userId, requestOptions)
-                .ConfigureAwait(false),
-            userId,
-            cancellationToken).ConfigureAwait(false);
-    }
-
-    // An HTTP timeout surfaces as an OperationCanceledException too, so only the caller's own cancellation is rethrown.
-    internal static async Task<IGuildUser?> FetchGuildUserAsync(
-        ILogger logger,
-        Func<Task<IGuildUser?>> fetch,
-        ulong userId,
-        CancellationToken cancellationToken)
-    {
-        try
+        var user = await _client.Rest.GetGuildUserAsync(resolvedGuildId, userId, requestOptions).ConfigureAwait(false);
+        if (user is null)
         {
-            var user = await fetch().ConfigureAwait(false);
-            if (user != null)
-            {
-                return user;
-            }
+            _logger.UserNotFoundInApi(userId, resolvedGuildId);
+        }
 
-            logger.UserNotFoundInApi(userId);
-            return null;
-        }
-        catch (Exception exception) when (!(exception is OperationCanceledException &&
-                                            cancellationToken.IsCancellationRequested))
-        {
-            logger.UserFetchFailed(exception, userId);
-            return null;
-        }
+        return user;
     }
 
     /// <summary>Finds the owner of a guild.</summary>
@@ -197,7 +173,7 @@ public sealed class GuildLookup
     /// <param name="owner">The owner, or <see langword="null"/> when the guild or its owner is unavailable.</param>
     /// <returns><see langword="true"/> when the owner was found.</returns>
     public bool GetGuildOwner(ulong? guildId, [NotNullWhen(true)] out IGuildUser? owner) =>
-        TryFind(guildId, guild => guild.Owner, (logger, _) => logger.GuildOwnerNotFound(), out owner);
+        TryFind(guildId, guild => guild.Owner, (logger, resolvedGuildId) => logger.GuildOwnerNotFound(resolvedGuildId), out owner);
 
     /// <summary>Finds the cached guild members that are not bots and have the Administrator permission.</summary>
     /// <param name="guildId">The guild id; the default guild when <see langword="null"/>.</param>
@@ -222,27 +198,27 @@ public sealed class GuildLookup
     /// </summary>
     /// <param name="guildId">The guild ID (uses default if null)</param>
     /// <param name="cancellationToken">Cancels the Discord API requests, if any</param>
-    /// <returns>The members; unsuccessful when the guild is missing or has no members</returns>
-    public async ValueTask<GuildUsersResult> GetGuildUsersByIdAsync(
+    /// <returns>The members; empty when the guild is missing</returns>
+    public async Task<IReadOnlyList<IGuildUser>> GetGuildUsersAsync(
         ulong? guildId,
         CancellationToken cancellationToken = default)
     {
-        if (!GetGuild(guildId, out var outGuild))
+        if (!GetGuild(guildId, out var guild))
         {
-            return new GuildUsersResult(false, []);
+            return [];
         }
 
-        var usersList = new List<IGuildUser>();
+        var users = new List<IGuildUser>();
         var requestOptions = new RequestOptions { CancelToken = cancellationToken };
-        await foreach (var page in outGuild
+        await foreach (var page in guild
                            .GetUsersAsync(requestOptions)
                            .WithCancellation(cancellationToken)
                            .ConfigureAwait(false))
         {
-            usersList.AddRange(page);
+            users.AddRange(page);
         }
 
-        return new GuildUsersResult(usersList.Count > 0, usersList);
+        return users;
     }
 
     private bool TryResolveGuildId(ulong? guildId, out ulong resolvedGuildId)
@@ -273,33 +249,19 @@ public sealed class GuildLookup
         [NotNullWhen(true)] out TTarget? target)
         where TTarget : class
     {
-        var guildFound = GetGuild(guildId, out var guild);
-        return TrySelect(_logger, guildFound, () => find(guild!), logger => logMissingTarget(logger, guild!.Id),
-            out target);
-    }
-
-    // The guild lookup already logs a missing guild, so only a missing target is logged here.
-    internal static bool TrySelect<TTarget>(
-        ILogger logger,
-        bool guildFound,
-        Func<TTarget?> find,
-        Action<ILogger> logMissingTarget,
-        [NotNullWhen(true)] out TTarget? target)
-        where TTarget : class
-    {
-        target = null;
-        if (!guildFound)
+        if (!GetGuild(guildId, out var guild))
         {
+            target = null;
             return false;
         }
 
-        target = find();
+        target = find(guild);
         if (target != null)
         {
             return true;
         }
 
-        logMissingTarget(logger);
+        logMissingTarget(_logger, guild.Id);
         return false;
     }
 }

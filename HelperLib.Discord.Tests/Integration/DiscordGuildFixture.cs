@@ -14,7 +14,6 @@ public sealed class DiscordGuildFixture : IAsyncLifetime
 {
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(60);
 
-    // The properties below are set by InitializeAsync. Without a token it returns early and every integration test is skipped.
     public DiscordSocketClient Client { get; private set; } = null!;
 
     public SocketGuild Guild { get; private set; } = null!;
@@ -77,7 +76,6 @@ public sealed class DiscordGuildFixture : IAsyncLifetime
 
     private static async Task ShutDownAsync(DiscordSocketClient client)
     {
-        // Each step runs even when the one before it throws.
         try
         {
             await client.StopAsync();
