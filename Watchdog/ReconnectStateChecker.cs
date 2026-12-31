@@ -71,8 +71,9 @@ internal sealed class ReconnectStateChecker(
 
         ObserveException(connect);
 
+        var startRefused = HasFailed(connect) && !IsSafeToRestart(getConnectionState());
         var settled = await WaitForStateAsync(
-            state => state == ConnectionState.Connected || HasFailed(connect),
+            state => state == ConnectionState.Connected || (HasFailed(connect) && !startRefused),
             cancellationToken).ConfigureAwait(false);
         if (!settled)
         {
