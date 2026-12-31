@@ -139,7 +139,8 @@ public sealed class GuildLookup
     /// <param name="cancellationToken">Cancels the Discord API request</param>
     /// <returns>The guild user, or null when no guild id is available or the user is not a member of the guild</returns>
     /// <remarks>A failed request throws the exception of Discord.Net, so a null result never means that Discord was unavailable.</remarks>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled, or the request timed out.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled before the request.</exception>
+    /// <exception cref="TimeoutException">The request timed out. Discord.Net can also throw this when the token is cancelled during the request.</exception>
     public async Task<IGuildUser?> GetGuildUserAsync(
         ulong? guildId,
         ulong userId,
@@ -156,6 +157,7 @@ public sealed class GuildLookup
             return cachedUser;
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         var requestOptions = new RequestOptions { CancelToken = cancellationToken };
         var user = await _client.Rest.GetGuildUserAsync(resolvedGuildId, userId, requestOptions).ConfigureAwait(false);
         if (user is null)

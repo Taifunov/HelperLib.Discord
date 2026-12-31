@@ -87,6 +87,13 @@ public class GuildLookupTests : IDisposable
     }
 
     [Fact]
+    public async Task GetGuildUserAsync_throws_when_the_token_is_already_cancelled()
+    {
+        await Assert.ThrowsAsync<OperationCanceledException>(() => CreateLookup().GetGuildUserAsync(
+            872032510962446346, 456, cancellationToken: new CancellationToken(canceled: true)));
+    }
+
+    [Fact]
     public async Task GetGuildUsersAsync_returns_no_users_when_guild_is_missing()
     {
         Assert.Empty(await CreateLookup().GetGuildUsersAsync(872032510962446346));
