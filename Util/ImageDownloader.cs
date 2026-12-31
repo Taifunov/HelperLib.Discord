@@ -7,10 +7,12 @@ internal sealed class ImageDownloader : IDisposable
 
     internal ImageDownloader(HttpMessageHandler? handler = null)
     {
-        _client = new HttpClient(handler ?? new HttpClientHandler
+        _client = new HttpClient(handler ?? new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
-            UseCookies = false
+            UseCookies = false,
+            // The client lives as long as the process; recycling connections makes it follow DNS changes.
+            PooledConnectionLifetime = TimeSpan.FromMinutes(15)
         })
         {
             Timeout = TimeSpan.FromSeconds(30),
