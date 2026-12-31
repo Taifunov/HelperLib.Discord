@@ -4,7 +4,7 @@
 
 Current version: `2.0.0`
 
-Target framework: `.NET 10`
+Target framework: `.NET 11`
 
 ## Installation
 
@@ -25,6 +25,16 @@ This package follows semantic versioning from its first release, `1.0.0`:
 Breaking changes must be listed in the changelog below.
 
 ## Changelog
+
+### 3.0.0
+
+Released: in progress
+
+- Breaking: the target framework is now `.NET 11` (was `.NET 10`). Consumers must target `.NET 11` or later.
+- Changed: the package no longer depends on `Microsoft.Extensions.DependencyInjection.Abstractions`, `Hosting.Abstractions`, `Logging.Abstractions` and `Options`, because `.NET 11` includes them.
+- Changed: `SendImageAsync` renews its pooled connections every 15 minutes, so a long-running bot follows DNS changes.
+- Fixed: the reconnect watchdog no longer logs "State came back okay" after it gives up and ends the process.
+- Fixed: `GuildLookup.GetGuildUserAsync` no longer logs a warning when the guild or user is not in the cache and it asks the Discord API instead.
 
 ### 2.0.0
 

@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Discord.Net wrapper and reconnect watchdog. Repository: `HelperLib.Discord`;
 NuGet package and namespace: `HelperLib.Discord`.
 
-Target framework: `.NET 10`. Current version: see `<Version>` in `HelperLib.Discord.csproj` (also tracked in `README.md`'s changelog).
+Target framework: `.NET 11`. Current version: see `<Version>` in `HelperLib.Discord.csproj` (also tracked in `README.md`'s changelog).
 
 ## Commands
 
@@ -48,7 +48,7 @@ dotnet format HelperLib.Discord.sln --verify-no-changes
 - `HelperLibDiscordOptions.cs` — `DefaultGuildId`, `ReconnectTimeout` (1 min), `ShutdownGracePeriod` (30 s), `HeartbeatTimeout` (3 min). The three timeouts must be positive and at most 49.7 days (`Task.Delay` limit); `DependencyInjection/HelperLibDiscordOptionsValidator.cs` checks them.
 - `GuildLookup.cs` — injected lookup of guilds, channels, roles, emotes and users (`GetGuild`, `GetTextChannel`, `GetRole`, and so on, plus internal `TryGet*` helpers). It reads `DefaultGuildId` once in its constructor and keeps no other state.
 - `Watchdog/ReconnectWatchdog.cs` — `internal` hosted service. Subscribes to `Connected`, `Disconnected` and `LatencyUpdated` through `ClientEvents`, runs one reconnect check at a time, and unsubscribes in `StopAsync`/`Dispose`. The reconnect check calls `Watchdog/ReconnectStateChecker.cs`.
-- `Watchdog/ReconnectStateChecker.cs` — backstop logic (state check, restart, poll for Connected, terminate on timeout) used by `Watchdog/ReconnectWatchdog.cs`. It takes the caller's state getter, start delegate, `TimeProvider`, timeout, `ILogger` and terminate action. Its private `IsSafeToRestart` is the guard that allows `StartAsync()` only in `Disconnected`. Fix reconnect-logic bugs here.
+- `Watchdog/ReconnectStateChecker.cs` — backstop logic (state check, restart, poll for Connected, terminate on timeout) used by `Watchdog/ReconnectWatchdog.cs`. Its constructor takes the state getter, start delegate, `TimeProvider`, timeout, `ILogger` and terminate action; `CheckStateAsync` returns `true` only when the client is connected. Its private `IsSafeToRestart` is the guard that allows `StartAsync()` only in `Disconnected`. Fix reconnect-logic bugs here.
 - `Watchdog/HeartbeatMonitor.cs` — timer behind the heartbeat liveness check. `Arm` on connect, `Beat` on `LatencyUpdated`, `Pause` on disconnect. It calls back when the timeout passes without a beat and the injected `isConnected` check is true. The expiry decision (armed, elapsed, connected) and the disarm happen under its lock; the callback runs outside it.
 - `Watchdog/ProcessTerminator.cs` — `Terminate(reason)`, first call only: arms the `ShutdownGracePeriod` hard exit first, then Critical log, `ProcessExit.SetExitCode(1)`, `IHostApplicationLifetime.StopApplication()`; the hard exit calls `ProcessExit.Exit(1)`. A failure of the stop is logged and does not prevent the exit.
 - `Watchdog/ClientEvents.cs` — test seam: the add/remove actions for the client's three events. `ClientEvents.For(client)` is the production wiring.
