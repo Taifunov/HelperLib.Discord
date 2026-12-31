@@ -5,64 +5,70 @@ using Microsoft.Extensions.Logging;
 namespace HelperLib.Discord.Watchdog;
 
 /// <summary>
-/// Backstop logic used by HelperLib.Discord.Watchdog.ReconnectWatchdog: restart the client if it's Disconnected,
+/// Backstop logic used by <see cref="ReconnectWatchdog"/>: restart the client if it's Disconnected,
 /// wait out transient Connecting/Disconnecting states, and fail fast if the client
 /// never reaches Connected within the timeout.
 /// </summary>
-internal static class ReconnectStateChecker
+internal sealed class ReconnectStateChecker(
+    Func<ConnectionState> getConnectionState,
+    Func<Task> startAsync,
+    TimeProvider timeProvider,
+    TimeSpan timeout,
+    ILogger logger,
+    Action<string> terminate)
 {
+    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
+
     /// <summary>
-    /// Returns quietly, without restarting the client or terminating, once
-    /// <paramref name="cancellationToken"/> is cancelled (the watchdog is disposed or the client reconnected).
+    /// Checks the client once and restarts it when needed. Returns quietly, without restarting the client or
+    /// terminating, once <paramref name="cancellationToken"/> is cancelled (the watchdog is disposed or the
+    /// client reconnected).
     /// </summary>
-    internal static async Task CheckStateAsync(
-        Func<ConnectionState> getConnectionState,
-        Func<Task> startAsync,
-        TimeProvider timeProvider,
-        TimeSpan timeout,
-        ILogger logger,
-        Action<string> terminate,
-        CancellationToken cancellationToken)
+    /// <returns>
+    /// <see langword="true"/> when the client is connected; <see langword="false"/> when the check was cancelled
+    /// or gave up and terminated.
+    /// </returns>
+    internal async Task<bool> CheckStateAsync(CancellationToken cancellationToken)
     {
         try
         {
-            await CheckStateCoreAsync(getConnectionState, startAsync, timeProvider, timeout, logger, terminate, cancellationToken)
-                .ConfigureAwait(false);
+            return await RecoverAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            return false;
         }
     }
 
-    private static async Task CheckStateCoreAsync(
-        Func<ConnectionState> getConnectionState,
-        Func<Task> startAsync,
-        TimeProvider timeProvider,
-        TimeSpan timeout,
-        ILogger logger,
-        Action<string> terminate,
-        CancellationToken cancellationToken)
+    private async Task<bool> RecoverAsync(CancellationToken cancellationToken)
     {
-        if (getConnectionState() == ConnectionState.Connected)
+        var state = getConnectionState();
+        if (state == ConnectionState.Connected)
         {
-            return;
+            return true;
         }
 
-        if (!IsSafeToRestart(getConnectionState()))
+        if (!IsSafeToRestart(state))
         {
+            // Polling here means a reconnect truly stuck in Connecting or Disconnecting (rather than just slow)
+            // is still caught instead of being ignored forever.
             logger.ClientAlreadyReconnecting();
-            if (!await WaitForSettledStateAsync(getConnectionState, timeProvider, timeout, cancellationToken).ConfigureAwait(false))
+            if (!await WaitForStateAsync(IsSettled, cancellationToken).ConfigureAwait(false))
             {
-                TerminateUnlessCancelled("Client stuck reconnecting.");
-                return;
+                return GiveUp("Client stuck reconnecting.", cancellationToken);
             }
 
             if (getConnectionState() == ConnectionState.Connected)
             {
-                return;
+                return true;
             }
         }
 
+        return await RestartAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<bool> RestartAsync(CancellationToken cancellationToken)
+    {
         cancellationToken.ThrowIfCancellationRequested();
         logger.ResettingClient();
 
@@ -70,27 +76,21 @@ internal static class ReconnectStateChecker
         try
         {
             connect = startAsync();
-            _ = connect.ContinueWith(
-                static task => _ = task.Exception,
-                CancellationToken.None,
-                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
-                TaskScheduler.Default);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception exception)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested || exception is not OperationCanceledException)
         {
             logger.ClientResetFaulted(exception);
-            TerminateUnlessCancelled("Client reset faulted.");
-            return;
+            return GiveUp("Client reset faulted.", cancellationToken);
         }
 
-        if (!await WaitForConnectedOrFaultAsync(getConnectionState, connect, timeProvider, timeout, cancellationToken).ConfigureAwait(false))
+        ObserveException(connect);
+
+        var settled = await WaitForStateAsync(
+            state => state == ConnectionState.Connected || HasFailed(connect),
+            cancellationToken).ConfigureAwait(false);
+        if (!settled)
         {
-            TerminateUnlessCancelled("Client reset timed out.");
-            return;
+            return GiveUp("Client reset timed out.", cancellationToken);
         }
 
         if (HasFailed(connect) && getConnectionState() != ConnectionState.Connected)
@@ -104,59 +104,22 @@ internal static class ReconnectStateChecker
                 logger.ClientResetCancelled();
             }
 
-            TerminateUnlessCancelled("Client reset faulted.");
-            return;
+            return GiveUp("Client reset faulted.", cancellationToken);
         }
 
         logger.ClientResetSucceeded();
-
-        void TerminateUnlessCancelled(string reason)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            terminate(reason);
-        }
+        return true;
     }
 
-    private static Task<bool> WaitForConnectedOrFaultAsync(
-        Func<ConnectionState> getConnectionState,
-        Task connect,
-        TimeProvider timeProvider,
-        TimeSpan timeout,
-        CancellationToken cancellationToken) =>
-        WaitForStateAsync(
-            getConnectionState,
-            state => state == ConnectionState.Connected || HasFailed(connect),
-            timeProvider,
-            timeout,
-            cancellationToken);
+    private bool GiveUp(string reason, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        terminate(reason);
+        return false;
+    }
 
-    private static bool HasFailed(Task connect) => connect.IsFaulted || connect.IsCanceled;
-
-    // Discord.Net's StartAsync throws for every state other than Disconnected, including Connecting and Disconnecting.
-    private static bool IsSafeToRestart(ConnectionState state) => state == ConnectionState.Disconnected;
-
-    /// <summary>
-    /// Polls while the client is transiently Connecting/Disconnecting, so that a reconnect
-    /// truly stuck in one of those states (rather than just slow) is still caught by the
-    /// backstop instead of being ignored forever.
-    /// </summary>
-    private static Task<bool> WaitForSettledStateAsync(
-        Func<ConnectionState> getConnectionState,
-        TimeProvider timeProvider,
-        TimeSpan timeout,
-        CancellationToken cancellationToken) =>
-        WaitForStateAsync(
-            getConnectionState,
-            static state => IsSafeToRestart(state) || state == ConnectionState.Connected,
-            timeProvider,
-            timeout,
-            cancellationToken);
-
-    private static async Task<bool> WaitForStateAsync(
-        Func<ConnectionState> getConnectionState,
+    private async Task<bool> WaitForStateAsync(
         Func<ConnectionState, bool> isTargetState,
-        TimeProvider timeProvider,
-        TimeSpan timeout,
         CancellationToken cancellationToken)
     {
         var startTimestamp = timeProvider.GetTimestamp();
@@ -173,5 +136,18 @@ internal static class ReconnectStateChecker
         return true;
     }
 
-    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
+    // The task may fault after the wait has ended, when nothing looks at it any more.
+    private static void ObserveException(Task connect) =>
+        _ = connect.ContinueWith(
+            static task => _ = task.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+
+    private static bool HasFailed(Task connect) => connect.IsFaulted || connect.IsCanceled;
+
+    private static bool IsSettled(ConnectionState state) => IsSafeToRestart(state) || state == ConnectionState.Connected;
+
+    // Discord.Net's StartAsync throws for every state other than Disconnected, including Connecting and Disconnecting.
+    private static bool IsSafeToRestart(ConnectionState state) => state == ConnectionState.Disconnected;
 }

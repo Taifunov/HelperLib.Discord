@@ -83,6 +83,7 @@ public class ReconnectWatchdogTests
         Assert.Equal(0, harness.StartCalls);
         harness.VerifyProcessTerminationRequested(Times.Once());
         harness.TerminatorLogger.Entries.AssertSingleEntry(LogLevel.Critical, "Client stuck reconnecting. Killing process.");
+        Assert.False(harness.Logger.Entries.HasEntry(LogLevel.Information, "State came back okay"));
     }
 
     [Fact]

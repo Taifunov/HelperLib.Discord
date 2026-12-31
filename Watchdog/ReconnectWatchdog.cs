@@ -15,6 +15,7 @@ internal sealed class ReconnectWatchdog : IHostedService, IDisposable
     private readonly IDiscordClient _client;
     private readonly ClientEvents _clientEvents;
     private readonly TimeProvider _timeProvider;
+    private readonly ReconnectStateChecker _stateChecker;
     private readonly TimeSpan _reconnectTimeout;
     private readonly TimeSpan _heartbeatTimeout;
     private readonly ProcessTerminator _terminator;
@@ -40,6 +41,13 @@ internal sealed class ReconnectWatchdog : IHostedService, IDisposable
         _reconnectTimeout = options.Value.ReconnectTimeout;
         _terminator = terminator;
         _logger = logger;
+        _stateChecker = new ReconnectStateChecker(
+            () => _client.ConnectionState,
+            _client.StartAsync,
+            timeProvider,
+            _reconnectTimeout,
+            logger,
+            terminator.Terminate);
         _heartbeatTimeout = options.Value.HeartbeatTimeout;
         _heartbeat = new HeartbeatMonitor(
             timeProvider,
@@ -153,15 +161,7 @@ internal sealed class ReconnectWatchdog : IHostedService, IDisposable
             }
 
             _logger.TimeoutExpired();
-            await ReconnectStateChecker.CheckStateAsync(
-                () => _client.ConnectionState,
-                _client.StartAsync,
-                _timeProvider,
-                _reconnectTimeout,
-                _logger,
-                _terminator.Terminate,
-                token).ConfigureAwait(false);
-            if (!token.IsCancellationRequested)
+            if (await _stateChecker.CheckStateAsync(token).ConfigureAwait(false))
             {
                 _logger.StateCameBackOkay();
             }

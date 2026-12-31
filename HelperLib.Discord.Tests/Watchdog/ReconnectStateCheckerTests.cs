@@ -229,11 +229,16 @@ public class ReconnectStateCheckerTests
         return Task.CompletedTask;
     }
 
-    private Task CheckAsync(Func<Task> startAsync) =>
-        _time.AdvanceUntilCompletedAsync(StartCheck(startAsync), Timeout + TimeSpan.FromSeconds(1));
+    private async Task<bool> CheckAsync(Func<Task> startAsync)
+    {
+        var check = StartCheck(startAsync);
+        await _time.AdvanceUntilCompletedAsync(check, Timeout + TimeSpan.FromSeconds(1));
+        return await check;
+    }
 
-    private Task StartCheck(Func<Task> startAsync, CancellationToken cancellationToken = default) =>
-        ReconnectStateChecker.CheckStateAsync(
+    private Task<bool> StartCheck(Func<Task> startAsync, CancellationToken cancellationToken = default)
+    {
+        var checker = new ReconnectStateChecker(
             () => _state,
             () =>
             {
@@ -243,6 +248,7 @@ public class ReconnectStateCheckerTests
             _time,
             Timeout,
             _logger,
-            _terminations.Add,
-            cancellationToken);
+            _terminations.Add);
+        return checker.CheckStateAsync(cancellationToken);
+    }
 }
