@@ -182,6 +182,7 @@ public class ReconnectWatchdogTests
         var handlerTask = harness.Events.RaiseDisconnected();
 
         Assert.True(handlerTask.IsCompletedSuccessfully);
+        Assert.Equal("gateway closed", Assert.Single(harness.Logger.Entries).Exception?.Message);
         Assert.Equal(0, harness.StartCalls);
 
         harness.Time.Advance(ReconnectTimeout);

@@ -116,7 +116,7 @@ public sealed class GuildLookupIntegrationTests
     {
         Assert.False(Lookup.GetCategory(GuildId, MissingId, out _));
 
-        NewEntries.AssertSingleEntry(LogLevel.Warning, $"No such category {MissingId}");
+        NewEntries.AssertSingleEntry(LogLevel.Warning, $"No such category {MissingId} on guild {GuildId}");
     }
 
     [IntegrationFact]
@@ -180,7 +180,7 @@ public sealed class GuildLookupIntegrationTests
     {
         Assert.False(Lookup.GetGuildUserById(GuildId, MissingId, out _));
 
-        NewEntries.AssertSingleEntry(LogLevel.Warning, $"Failed to get SocketGuildUser {MissingId}");
+        NewEntries.AssertSingleEntry(LogLevel.Warning, $"No cached user {MissingId} on guild {GuildId}");
     }
 
     [IntegrationFact]
@@ -198,7 +198,7 @@ public sealed class GuildLookupIntegrationTests
         var user = await Lookup.GetGuildUserAsync(GuildId, MissingId, forceRefresh: true);
 
         Assert.Null(user);
-        NewEntries.AssertSingleEntry(LogLevel.Warning, $"Failed to get user {MissingId} from Discord API");
+        NewEntries.AssertSingleEntry(LogLevel.Warning, $"Discord has no user {MissingId} on guild {GuildId}");
     }
 
     [IntegrationFact]

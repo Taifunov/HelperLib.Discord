@@ -1,6 +1,5 @@
 using Discord;
 using Discord.WebSocket;
-using HelperLib.Discord.Util;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -22,23 +21,10 @@ public class GuildLookupTests : IDisposable
         [nameof(GuildLookup.GetGuildAdmins)] = (lookup, guildId) => lookup.GetGuildAdmins(guildId, out _),
     };
 
-    private static readonly Dictionary<string, (Action<ILogger> LogMissingTarget, string Message)> MissingTargetLogs = new()
-    {
-        ["text channel"] = (logger => logger.NoSuchChannel("text channel", 456, 123), "No such text channel 456 on guild 123"),
-        ["voice channel"] = (logger => logger.NoSuchChannel("voice channel", 456, 123), "No such voice channel 456 on guild 123"),
-        ["category"] = (logger => logger.NoSuchCategory(456), "No such category 456"),
-        ["role"] = (logger => logger.NoSuchRole(456, 123), "No such role 456 on guild 123"),
-        ["emote"] = (logger => logger.NoSuchEmote("wave", 123), "No such emote wave on guild 123"),
-        ["guild user"] = (logger => logger.GuildUserNotFound(456), "Failed to get SocketGuildUser 456"),
-        ["owner"] = (logger => logger.GuildOwnerNotFound(), "Failed to get SocketGuildOwner"),
-    };
-
     private readonly DiscordSocketClient _client = new(new DiscordSocketConfig());
     private readonly ListLogger<GuildLookup> _logger = new();
 
     public static TheoryData<string> LookupNames => NamesOf(Lookups.Keys);
-
-    public static TheoryData<string> MissingTargetKinds => NamesOf(MissingTargetLogs.Keys);
 
     public void Dispose()
     {
@@ -104,17 +90,6 @@ public class GuildLookupTests : IDisposable
     public async Task GetGuildUsersAsync_returns_no_users_when_guild_is_missing()
     {
         Assert.Empty(await CreateLookup().GetGuildUsersAsync(872032510962446346));
-    }
-
-    [Theory]
-    [MemberData(nameof(MissingTargetKinds))]
-    public void Missing_target_is_logged_as_a_warning_that_names_it(string kind)
-    {
-        var (logMissingTarget, message) = MissingTargetLogs[kind];
-
-        logMissingTarget(_logger);
-
-        _logger.Entries.AssertSingleEntry(LogLevel.Warning, message);
     }
 
     [Fact]

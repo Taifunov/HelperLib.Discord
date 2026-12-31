@@ -91,7 +91,7 @@ public sealed class GuildLookup
         TryFind(
             guildId,
             guild => guild.GetCategoryChannel(categoryId),
-            (logger, _) => logger.NoSuchCategory(categoryId),
+            (logger, resolvedGuildId) => logger.NoSuchCategory(categoryId, resolvedGuildId),
             out outCategory);
 
     /// <summary>Finds a role in a guild.</summary>
@@ -127,7 +127,7 @@ public sealed class GuildLookup
         TryFind(
             guildId,
             guild => guild.GetUser(userId),
-            (logger, _) => logger.GuildUserNotFound(userId),
+            (logger, resolvedGuildId) => logger.GuildUserNotFound(userId, resolvedGuildId),
             out user);
 
     /// <summary>
@@ -160,7 +160,7 @@ public sealed class GuildLookup
         var user = await _client.Rest.GetGuildUserAsync(resolvedGuildId, userId, requestOptions).ConfigureAwait(false);
         if (user is null)
         {
-            _logger.UserNotFoundInApi(userId);
+            _logger.UserNotFoundInApi(userId, resolvedGuildId);
         }
 
         return user;
@@ -171,7 +171,7 @@ public sealed class GuildLookup
     /// <param name="owner">The owner, or <see langword="null"/> when the guild or its owner is unavailable.</param>
     /// <returns><see langword="true"/> when the owner was found.</returns>
     public bool GetGuildOwner(ulong? guildId, [NotNullWhen(true)] out IGuildUser? owner) =>
-        TryFind(guildId, guild => guild.Owner, (logger, _) => logger.GuildOwnerNotFound(), out owner);
+        TryFind(guildId, guild => guild.Owner, (logger, resolvedGuildId) => logger.GuildOwnerNotFound(resolvedGuildId), out owner);
 
     /// <summary>Finds the cached guild members that are not bots and have the Administrator permission.</summary>
     /// <param name="guildId">The guild id; the default guild when <see langword="null"/>.</param>

@@ -122,14 +122,13 @@ internal sealed class ReconnectWatchdog : IHostedService, IDisposable
             _reconnectCts = new CancellationTokenSource();
         }
 
-        _logger.ClientReconnected();
+        _logger.ClientConnected();
         CancelAndDispose(previousCts);
         _heartbeat.Arm();
-        _logger.CancelTokensReset();
         return Task.CompletedTask;
     }
 
-    internal async Task ClientOnDisconnected()
+    internal async Task ClientOnDisconnected(Exception? exception = null)
     {
         if (_stopped)
         {
@@ -149,7 +148,7 @@ internal sealed class ReconnectWatchdog : IHostedService, IDisposable
 
         try
         {
-            _logger.ClientDisconnected();
+            _logger.ClientDisconnected(exception);
             await Task.Delay(_reconnectTimeout, _timeProvider, token).ConfigureAwait(false);
 
             _logger.TimeoutExpired();
@@ -170,15 +169,15 @@ internal sealed class ReconnectWatchdog : IHostedService, IDisposable
     // Discord.Net awaits event handlers, so the reconnect timeout must not run inside this one.
     private Task OnDisconnected(Exception exception)
     {
-        _ = RunDisconnectedCheckAsync();
+        _ = RunDisconnectedCheckAsync(exception);
         return Task.CompletedTask;
     }
 
-    private async Task RunDisconnectedCheckAsync()
+    private async Task RunDisconnectedCheckAsync(Exception disconnectReason)
     {
         try
         {
-            await ClientOnDisconnected().ConfigureAwait(false);
+            await ClientOnDisconnected(disconnectReason).ConfigureAwait(false);
         }
         catch (Exception exception)
         {

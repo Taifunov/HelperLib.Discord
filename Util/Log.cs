@@ -11,14 +11,11 @@ internal static partial class Log
     [LoggerMessage(Level = LogLevel.Information, Message = "Client disconnected again while a reconnect check is running, ignoring the duplicate.")]
     internal static partial void DuplicateDisconnectIgnored(this ILogger logger);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Client reconnected, resetting cancel tokens...")]
-    internal static partial void ClientReconnected(this ILogger logger);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Client reconnected, cancel tokens reset")]
-    internal static partial void CancelTokensReset(this ILogger logger);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Client connected.")]
+    internal static partial void ClientConnected(this ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Client disconnected, starting timeout task...")]
-    internal static partial void ClientDisconnected(this ILogger logger);
+    internal static partial void ClientDisconnected(this ILogger logger, Exception? exception);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Timeout expired, continuing to check client state...")]
     internal static partial void TimeoutExpired(this ILogger logger);
@@ -60,23 +57,23 @@ internal static partial class Log
     internal static partial void NoSuchGuild(this ILogger logger, ulong guildId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "No such {ChannelKind} {ChannelId} on guild {GuildId}")]
-    internal static partial void NoSuchChannel(this ILogger logger, string channelKind, ulong channelId, ulong? guildId);
+    internal static partial void NoSuchChannel(this ILogger logger, string channelKind, ulong channelId, ulong guildId);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "No such category {CategoryId}")]
-    internal static partial void NoSuchCategory(this ILogger logger, ulong categoryId);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No such category {CategoryId} on guild {GuildId}")]
+    internal static partial void NoSuchCategory(this ILogger logger, ulong categoryId, ulong guildId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "No such role {RoleId} on guild {GuildId}")]
-    internal static partial void NoSuchRole(this ILogger logger, ulong roleId, ulong? guildId);
+    internal static partial void NoSuchRole(this ILogger logger, ulong roleId, ulong guildId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "No such emote {EmoteName} on guild {GuildId}")]
-    internal static partial void NoSuchEmote(this ILogger logger, string emoteName, ulong? guildId);
+    internal static partial void NoSuchEmote(this ILogger logger, string emoteName, ulong guildId);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to get SocketGuildUser {UserId}")]
-    internal static partial void GuildUserNotFound(this ILogger logger, ulong userId);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No cached user {UserId} on guild {GuildId}")]
+    internal static partial void GuildUserNotFound(this ILogger logger, ulong userId, ulong guildId);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to get user {UserId} from Discord API")]
-    internal static partial void UserNotFoundInApi(this ILogger logger, ulong userId);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Discord has no user {UserId} on guild {GuildId}")]
+    internal static partial void UserNotFoundInApi(this ILogger logger, ulong userId, ulong guildId);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to get SocketGuildOwner")]
-    internal static partial void GuildOwnerNotFound(this ILogger logger);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The owner of guild {GuildId} is not available")]
+    internal static partial void GuildOwnerNotFound(this ILogger logger, ulong guildId);
 }
