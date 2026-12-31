@@ -150,21 +150,16 @@ internal sealed class ReconnectWatchdog : IHostedService, IDisposable
         try
         {
             _logger.ClientDisconnected();
-
-            try
-            {
-                await Task.Delay(_reconnectTimeout, _timeProvider, token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
+            await Task.Delay(_reconnectTimeout, _timeProvider, token).ConfigureAwait(false);
 
             _logger.TimeoutExpired();
             if (await _stateChecker.CheckStateAsync(token).ConfigureAwait(false))
             {
                 _logger.StateCameBackOkay();
             }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
         }
         finally
         {

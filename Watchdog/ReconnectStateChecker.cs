@@ -79,22 +79,22 @@ internal sealed class ReconnectStateChecker(
             return GiveUp("Client reset timed out.", cancellationToken);
         }
 
-        if (HasFailed(connect) && getConnectionState() != ConnectionState.Connected)
+        if (!HasFailed(connect) || getConnectionState() == ConnectionState.Connected)
         {
-            if (connect.IsFaulted)
-            {
-                logger.ClientResetFaulted(connect.Exception);
-            }
-            else
-            {
-                logger.ClientResetCancelled();
-            }
-
-            return GiveUp("Client reset faulted.", cancellationToken);
+            logger.ClientResetSucceeded();
+            return true;
         }
 
-        logger.ClientResetSucceeded();
-        return true;
+        if (connect.IsFaulted)
+        {
+            logger.ClientResetFaulted(connect.Exception);
+        }
+        else
+        {
+            logger.ClientResetCancelled();
+        }
+
+        return GiveUp("Client reset faulted.", cancellationToken);
     }
 
     private bool GiveUp(string reason, CancellationToken cancellationToken)
