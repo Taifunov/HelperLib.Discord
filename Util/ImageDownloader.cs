@@ -7,17 +7,19 @@ internal sealed class ImageDownloader : IDisposable
 
     internal ImageDownloader(HttpMessageHandler? handler = null)
     {
-        _client = new HttpClient(handler ?? new SocketsHttpHandler
-        {
-            AllowAutoRedirect = false,
-            UseCookies = false,
-            PooledConnectionLifetime = TimeSpan.FromMinutes(15)
-        })
+        _client = new HttpClient(handler ?? CreateHandler())
         {
             Timeout = TimeSpan.FromSeconds(30),
             MaxResponseContentBufferSize = MaxImageBytes
         };
     }
+
+    internal static SocketsHttpHandler CreateHandler() => new()
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false,
+        PooledConnectionLifetime = TimeSpan.FromMinutes(15)
+    };
 
     internal async Task<byte[]> DownloadAsync(string url, CancellationToken cancellationToken = default)
     {
