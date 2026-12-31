@@ -24,7 +24,7 @@ public class GuildLookupTests : IDisposable
         [nameof(GuildLookup.GetGuildAdmins)] = (lookup, guildId) => lookup.GetGuildAdmins(guildId, out _),
     };
 
-    // The same delegates the lookups pass to TrySelect, with the message each one must log for guild 123.
+    // The log call of each lookup for a missing target, with the message it must write for guild 123.
     private static readonly Dictionary<string, (Action<ILogger> LogMissingTarget, string Message)> MissingTargetLogs = new()
     {
         ["text channel"] = (logger => logger.NoSuchChannel("text channel", 456, 123), "No such text channel 456 on guild 123"),
@@ -96,6 +96,16 @@ public class GuildLookupTests : IDisposable
     }
 
     [Fact]
+    public async Task GetGuildUserAsync_does_not_warn_about_a_cache_miss_before_the_api_request()
+    {
+        // The client is not logged in, so the request fails before it reaches the network.
+        var user = await CreateLookup().GetGuildUserAsync(123, 456);
+
+        Assert.Null(user);
+        _logger.Entries.AssertSingleEntry(LogLevel.Error, "Failed to fetch user 456 from API");
+    }
+
+    [Fact]
     public async Task FetchGuildUserAsync_returns_the_fetched_user()
     {
         var expected = new Mock<IGuildUser>().Object;
@@ -160,46 +170,15 @@ public class GuildLookupTests : IDisposable
         Assert.Empty(result.Users);
     }
 
-    [Fact]
-    public void TrySelect_returns_the_found_target_without_logging()
-    {
-        var expected = new object();
-
-        var selected = GuildLookup.TrySelect(_logger, true, () => expected, _ => Assert.Fail("Nothing is missing."), out var target);
-
-        Assert.True(selected);
-        Assert.Same(expected, target);
-        Assert.Empty(_logger.Entries);
-    }
-
     [Theory]
     [MemberData(nameof(MissingTargetKinds))]
-    public void TrySelect_returns_false_and_logs_the_lookup_message_when_the_target_is_missing(string kind)
+    public void Missing_target_is_logged_as_a_warning_that_names_it(string kind)
     {
         var (logMissingTarget, message) = MissingTargetLogs[kind];
 
-        var selected = GuildLookup.TrySelect<object>(_logger, true, () => null, logMissingTarget, out var target);
+        logMissingTarget(_logger);
 
-        Assert.False(selected);
-        Assert.Null(target);
-        var entry = Assert.Single(_logger.Entries);
-        Assert.Equal(LogLevel.Warning, entry.Level);
-        Assert.Equal(message, entry.Message);
-    }
-
-    [Fact]
-    public void TrySelect_returns_false_without_searching_or_logging_when_the_guild_is_missing()
-    {
-        var selected = GuildLookup.TrySelect<object>(
-            _logger,
-            false,
-            () => throw new InvalidOperationException("The search must not run."),
-            _ => Assert.Fail("The missing guild is logged by the guild lookup."),
-            out var target);
-
-        Assert.False(selected);
-        Assert.Null(target);
-        Assert.Empty(_logger.Entries);
+        _logger.Entries.AssertSingleEntry(LogLevel.Warning, message);
     }
 
     [Fact]

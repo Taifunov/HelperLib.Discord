@@ -150,8 +150,8 @@ public sealed class GuildLookup
             return null;
         }
 
-        // Try cache first unless forceRefresh is requested
-        if (!forceRefresh && GetGuildUserById(resolvedGuildId, userId, out var cachedUser))
+        // Not GetGuildUserById, which logs a warning: a cache miss is normal here.
+        if (!forceRefresh && _client.GetGuild(resolvedGuildId)?.GetUser(userId) is { } cachedUser)
         {
             return cachedUser;
         }
@@ -273,33 +273,20 @@ public sealed class GuildLookup
         [NotNullWhen(true)] out TTarget? target)
         where TTarget : class
     {
-        var guildFound = GetGuild(guildId, out var guild);
-        return TrySelect(_logger, guildFound, () => find(guild!), logger => logMissingTarget(logger, guild!.Id),
-            out target);
-    }
-
-    // The guild lookup already logs a missing guild, so only a missing target is logged here.
-    internal static bool TrySelect<TTarget>(
-        ILogger logger,
-        bool guildFound,
-        Func<TTarget?> find,
-        Action<ILogger> logMissingTarget,
-        [NotNullWhen(true)] out TTarget? target)
-        where TTarget : class
-    {
-        target = null;
-        if (!guildFound)
+        // GetGuild already logs a missing guild, so only a missing target is logged here.
+        if (!GetGuild(guildId, out var guild))
         {
+            target = null;
             return false;
         }
 
-        target = find();
+        target = find(guild);
         if (target != null)
         {
             return true;
         }
 
-        logMissingTarget(logger);
+        logMissingTarget(_logger, guild.Id);
         return false;
     }
 }
