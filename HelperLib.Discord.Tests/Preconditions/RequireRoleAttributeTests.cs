@@ -1,8 +1,8 @@
 using Discord;
 using Discord.Commands;
-using HelperLib.Discord.Preconditions;
 using HelperLib.Discord.Tests.Mocks;
 using Moq;
+using RequireRoleAttribute = HelperLib.Discord.Preconditions.RequireRoleAttribute;
 
 namespace HelperLib.Discord.Tests.Preconditions;
 
