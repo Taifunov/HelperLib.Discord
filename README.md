@@ -2,7 +2,7 @@
 
 `HelperLib.Discord` is a small utility library for Discord bots built with Discord.NET. It provides convenience helpers for embeds, guild lookups, role checks, command preconditions, and a reconnect watchdog. It works through dependency injection in a generic host.
 
-Current version: `2.0.0`
+Current version: `3.0.0`
 
 Target framework: `.NET 11`
 
@@ -28,7 +28,7 @@ Breaking changes must be listed in the changelog below.
 
 ### 3.0.0
 
-Released: in progress
+Released: 2026-12-31
 
 - Breaking: the target framework is now `.NET 11` (was `.NET 10`). Consumers must target `.NET 11` or later.
 - Breaking: `GuildLookup.GetGuildUserAsync` throws when the Discord request fails, instead of logging an error and returning `null`. `null` now means that no guild id is available or that the user is not a member. The compiler does not report this change, so check your calls.
